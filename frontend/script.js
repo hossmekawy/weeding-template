@@ -1,6 +1,42 @@
 // Wait for DOM to load
 document.addEventListener('DOMContentLoaded', () => {
 
+    // --- Background Music ---
+    const audio = new Audio('music.mp3');
+    audio.loop = true;
+    audio.volume = 0.5;
+
+    let musicStarted = false;
+    let musicMuted = false;
+
+    const musicBtn = document.getElementById('musicToggleBtn');
+    const musicIcon = document.getElementById('musicIcon');
+
+    function startMusic() {
+        if (!musicStarted) {
+            audio.play().then(() => {
+                musicStarted = true;
+                if (musicBtn) musicBtn.classList.remove('opacity-0', 'pointer-events-none');
+            }).catch(() => {});
+        }
+    }
+
+    // Start on first touch or click anywhere
+    document.addEventListener('touchstart', startMusic, { once: true });
+    document.addEventListener('click', startMusic, { once: true });
+
+    if (musicBtn) {
+        musicBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            musicMuted = !musicMuted;
+            audio.muted = musicMuted;
+            musicIcon.className = musicMuted
+                ? 'fa-solid fa-volume-xmark'
+                : 'fa-solid fa-music';
+        });
+    }
+
+
     // --- Typewriter Effect ---
     const typeWriter = (elementId, text, speed, delay) => {
         const element = document.getElementById(elementId);
