@@ -34,6 +34,14 @@ def init_db():
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
         ''')
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT
+            )
+        ''')
+        # Initialize default music path
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", ("music_path", "music.mp3"))
         conn.commit()
 
 init_db()
@@ -90,6 +98,49 @@ def save_greeting():
 
         print(f"✅ Greeting saved from: {name or 'Anonymous'}")
         return jsonify({"status": "success", "message": "Greeting saved successfully!"}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "detail": str(e)}), 500
+
+
+# --- API: Get Settings ---
+@app.route("/api/settings", methods=["GET"])
+def get_settings():
+    try:
+        with get_db() as conn:
+            row = conn.execute("SELECT value FROM settings WHERE key = ?", ("music_path",)).fetchone()
+            music_path = row["value"] if row else "music.mp3"
+        return jsonify({"status": "success", "settings": {"music_path": music_path}}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "detail": str(e)}), 500
+
+
+# --- API: Upload Music ---
+@app.route(f"/api/upload-music/<token>", methods=["POST"])
+def upload_music(token):
+    if token != SECRET_TOKEN:
+        return jsonify({"status": "error", "detail": "Unauthorized"}), 401
+
+    try:
+        if 'music' not in request.files:
+            return jsonify({"status": "error", "detail": "No file part"}), 400
+        
+        file = request.files['music']
+        if file.filename == '':
+            return jsonify({"status": "error", "detail": "No selected file"}), 400
+
+        if file:
+            # Save file to frontend folder
+            filename = "music_uploaded.mp3"
+            filepath = os.path.join(FRONTEND_FOLDER, filename)
+            file.save(filepath)
+
+            # Update database
+            with get_db() as conn:
+                conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", ("music_path", filename))
+                conn.commit()
+
+            return jsonify({"status": "success", "message": "Music uploaded successfully!", "filename": filename}), 200
 
     except Exception as e:
         return jsonify({"status": "error", "detail": str(e)}), 500
