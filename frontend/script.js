@@ -228,8 +228,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showStatus('Sending your greeting...', 'success');
 
         try {
-            // Change port or url if backend runs somewhere else
-            const response = await fetch('http://localhost:8000/api/save-greeting', {
+            // Frontend and backend are served together now on PythonAnywhere
+            const response = await fetch('/api/save-greeting', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

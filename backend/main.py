@@ -1,6 +1,6 @@
 import os
 import base64
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 import smtplib
@@ -8,7 +8,10 @@ from email.message import EmailMessage
 
 load_dotenv()
 
-app = Flask(__name__)
+# Define the absolute path to the frontend directory
+FRONTEND_FOLDER = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend'))
+
+app = Flask(__name__, static_folder=FRONTEND_FOLDER, static_url_path='')
 # Enable CORS for all domains so the frontend can easily communicate with it
 CORS(app)
 
@@ -73,8 +76,14 @@ def save_greeting():
         return jsonify({"status": "error", "detail": str(e)}), 500
 
 @app.route("/")
-def read_root():
-    return jsonify({"status": "Wedding API is running using Flask!"})
+def serve_index():
+    return send_from_directory(app.static_folder, 'index.html')
+
+@app.route("/<path:path>")
+def serve_static(path):
+    if os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory(app.static_folder, path)
+    return send_from_directory(app.static_folder, 'index.html')
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
