@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ahmed & Nour | Guest Responses</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Montserrat:wght@200;300;400&family=Great+Vibes&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        olive: {
+                            primary: '#556B2F',
+                            light: '#8F9779',
+                            DEFAULT: '#6B705C'
+                        },
+                        offwhite: {
+                            DEFAULT: '#FDFBF7',
+                            card: '#FFFFFF'
+                        },
+                        gold: '#D4A373',
+                        text: {
+                            main: '#2C352D',
+                            muted: '#6B705C'
+                        }
+                    },
+                    fontFamily: {
+                        heading: ['Playfair Display', 'serif'],
+                        body: ['Inter', 'sans-serif'],
+                        surname: ['Montserrat', 'sans-serif'],
+                        script: ['Great Vibes', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .card-enter { animation: fadeInUp 0.5s ease both; }
+        .card-enter:nth-child(1) { animation-delay: 0.05s; }
+        .card-enter:nth-child(2) { animation-delay: 0.1s; }
+        .card-enter:nth-child(3) { animation-delay: 0.15s; }
+        .card-enter:nth-child(4) { animation-delay: 0.2s; }
+        .card-enter:nth-child(5) { animation-delay: 0.25s; }
+
+        .drawing-img {
+            border-radius: 12px;
+            border: 1px solid rgba(85,107,47,0.15);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            background: #fff;
+            width: 100%;
+            object-fit: contain;
+            max-height: 280px;
+        }
+
+        .ornament { color: #D4A373; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #FDFBF7; }
+        ::-webkit-scrollbar-thumb { background: #8F9779; border-radius: 99px; }
+    </style>
+</head>
+
+<body class="bg-offwhite text-text-main font-body leading-relaxed min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-olive-primary/10 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-book-open text-olive-primary text-xl"></i>
+                <div>
+                    <h1 class="font-heading text-xl text-olive-primary leading-none">Guest Responses</h1>
+                    <p class="text-xs text-text-muted font-surname tracking-widest uppercase">Ahmed & Nour — Private Admin</p>
+                </div>
+            </div>
+            <div id="responseCount"
+                class="bg-olive-primary/10 text-olive-primary text-sm font-medium px-4 py-1.5 rounded-full border border-olive-primary/20">
+                <i class="fa-solid fa-spinner fa-spin mr-1"></i> Loading…
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 py-12">
+
+        <!-- Hero Line -->
+        <div class="text-center mb-12">
+            <p class="font-script text-5xl text-olive-primary">Memories from our guests</p>
+            <div class="w-20 h-px bg-gold mx-auto mt-4"></div>
+        </div>
+
+        <!-- Responses Grid -->
+        <div id="responsesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+            <!-- cards injected by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-32 text-center">
+            <div class="w-20 h-20 rounded-full bg-olive-primary/10 flex items-center justify-center text-4xl text-olive-primary mb-6">
+                <i class="fa-regular fa-envelope-open"></i>
+            </div>
+            <h2 class="font-heading text-2xl text-olive-primary mb-2">No responses yet</h2>
+            <p class="text-text-muted font-light">Your guests haven't sent their greetings yet — check back soon!</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden flex flex-col items-center justify-center py-32 text-center">
+            <div class="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center text-4xl text-red-400 mb-6">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h2 class="font-heading text-2xl text-red-400 mb-2">Failed to load responses</h2>
+            <p id="errorMsg" class="text-text-muted font-light"></p>
+        </div>
+
+    </main>
+
+    <footer class="bg-text-main py-10 text-center text-offwhite border-t border-olive-primary/20 mt-12">
+        <p class="font-heading text-xl italic mb-1 tracking-wider">Ahmed & Nour</p>
+        <p class="text-xs font-light uppercase tracking-[0.3em] text-white/50">Private Admin Panel</p>
+    </footer>
+
+    <script>
+        // Extract secret token from current URL path: /admin/<token>
+        const pathParts = window.location.pathname.split('/');
+        const secretToken = pathParts[pathParts.length - 1];
+
+        const grid = document.getElementById('responsesGrid');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+        const errorMsg = document.getElementById('errorMsg');
+        const responseCount = document.getElementById('responseCount');
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            try {
+                const d = new Date(dateStr.replace(' ', 'T') + 'Z');
+                return d.toLocaleString('en-GB', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        async function loadResponses() {
+            try {
+                const res = await fetch(`/api/responses/${secretToken}`);
+                if (res.status === 401) {
+                    throw new Error('Unauthorized — invalid token.');
+                }
+                if (!res.ok) {
+                    throw new Error(`Server error: ${res.status}`);
+                }
+
+                const data = await res.json();
+
+                responseCount.innerHTML = `<i class="fa-solid fa-heart text-rose-400 mr-1"></i> ${data.count} Response${data.count !== 1 ? 's' : ''}`;
+
+                if (data.count === 0) {
+                    emptyState.classList.remove('hidden');
+                    emptyState.classList.add('flex');
+                    return;
+                }
+
+                data.responses.forEach((resp, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'card-enter bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgba(85,107,47,0.07)] border border-olive-primary/10 flex flex-col gap-5 hover:shadow-[0_12px_40px_rgba(85,107,47,0.14)] hover:-translate-y-1 transition-all duration-300';
+
+                    // Canvas Drawing
+                    const imgHtml = resp.image_base64
+                        ? `<div class="w-full">
+                               <img class="drawing-img" src="data:image/png;base64,${resp.image_base64}" alt="Guest Drawing" loading="lazy">
+                           </div>`
+                        : '';
+
+                    // Message
+                    const messageHtml = resp.message
+                        ? `<p class="text-text-main font-light leading-relaxed text-base whitespace-pre-line">${escapeHtml(resp.message)}</p>`
+                        : '';
+
+                    card.innerHTML = `
+                        ${imgHtml}
+                        <div class="flex flex-col gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-olive-primary/10 flex items-center justify-center text-olive-primary flex-shrink-0">
+                                    <i class="fa-solid fa-user text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="font-heading text-lg text-text-main leading-tight">${escapeHtml(resp.name || 'Anonymous Guest')}</p>
+                                    <p class="text-xs text-text-muted tracking-wide">${formatDate(resp.created_at)}</p>
+                                </div>
+                            </div>
+                            ${messageHtml}
+                        </div>
+                        <div class="border-t border-olive-primary/10 pt-4 flex items-center justify-between">
+                            <span class="text-xs text-text-muted">#${resp.id}</span>
+                            <a href="data:image/png;base64,${resp.image_base64}" download="greeting_${resp.id}_${(resp.name||'guest').replace(/\s+/g,'_')}.png"
+                               class="inline-flex items-center gap-2 text-xs text-olive-primary hover:text-text-main transition-colors font-medium">
+                                <i class="fa-solid fa-download"></i> Download PNG
+                            </a>
+                        </div>
+                    `;
+
+                    grid.appendChild(card);
+                });
+
+            } catch (err) {
+                errorState.classList.remove('hidden');
+                errorState.classList.add('flex');
+                errorMsg.textContent = err.message;
+                responseCount.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-400 mr-1"></i> Error`;
+                console.error(err);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(text));
+            return div.innerHTML;
+        }
+
+        loadResponses();
+    </script>
+
+</body>
+
+</html>

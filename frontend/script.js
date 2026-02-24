@@ -218,9 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const fullMessage = nameText ? `From: ${nameText}\n\n${messageText}` : messageText;
-
-        // Get canvas image as base64
+        // Get canvas image as base64 data URL
         const imageDataUrl = canvas.toDataURL('image/png');
 
         saveBtn.disabled = true;
@@ -228,20 +226,20 @@ document.addEventListener('DOMContentLoaded', () => {
         showStatus('Sending your greeting...', 'success');
 
         try {
-            // Frontend and backend are served together now on PythonAnywhere
             const response = await fetch('/api/save-greeting', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    message: fullMessage,
+                    name: nameText,
+                    message: messageText,
                     image: imageDataUrl
                 })
             });
 
             if (response.ok) {
-                statusMessage.classList.add('hidden'); // hide standard success message
+                statusMessage.classList.add('hidden');
 
                 // Show Success Modal
                 if (successModal) {
@@ -251,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     successModal.children[0].classList.add('scale-100');
                 }
 
-                // Optional: clear form
+                // Clear form
                 guestMessage.value = '';
                 if (guestName) guestName.value = '';
                 clearBtn.click();
