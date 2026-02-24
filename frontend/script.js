@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // --- Background Music ---
-    const audio = new Audio('music.mp3');
+    let audio = new Audio('music.mp3'); // Fallback
     audio.loop = true;
     audio.volume = 0.5;
 
@@ -11,6 +11,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const musicBtn = document.getElementById('musicToggleBtn');
     const musicIcon = document.getElementById('musicIcon');
+
+    // Fetch dynamic music path
+    fetch('/api/settings')
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success' && data.settings.music_path) {
+                const newPath = data.settings.music_path;
+                if (newPath !== 'music.mp3') {
+                    audio.src = newPath;
+                }
+            }
+        })
+        .catch(err => console.error('Failed to load music settings:', err));
 
     function startMusic() {
         if (!musicStarted) {
