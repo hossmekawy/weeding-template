@@ -20,9 +20,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }, delay);
     };
 
-    // Trigger typewriter for names with a slight delay so it happens after the fade-in
-    typeWriter('ahmedName', 'Ahmed', 150, 400);
-    typeWriter('nourName', 'Nour', 150, 1200); // Starts after Ahmed finishes
+    // Trigger typewriter for names — skip the first letter (A/N) which is a styled static span
+    typeWriter('ahmedName', 'hmed', 150, 400);
+    typeWriter('nourName', 'our', 150, 1200);
 
     // --- Scroll Animations ---
     const revealElements = document.querySelectorAll('.reveal');
@@ -240,6 +240,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response.ok) {
                 statusMessage.classList.add('hidden');
+
+                // Inject guest name into modal
+                const modalGuestName = document.getElementById('modalGuestName');
+                if (modalGuestName) {
+                    modalGuestName.textContent = nameText || 'dear guest';
+                }
 
                 // Show Success Modal
                 if (successModal) {
