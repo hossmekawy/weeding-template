@@ -75,15 +75,6 @@
                         class="absolute inset-0 w-full h-full object-cover rounded-t-full rounded-b-full shadow-2xl z-10"
                         onerror="this.src='hero_photo.jpeg'">
                 </div>
-
-                <!-- Music Player Control -->
-                <button id="musicToggleBtn"
-                    class="absolute bottom-4 right-0 md:-right-8 bg-salmon-primary text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition z-20">
-                    <i class="fa-solid fa-play"></i>
-                </button>
-                <audio id="bgMusic" loop>
-                    <source src="/api/media/background_music.mp3" type="audio/mpeg">
-                </audio>
             </div>
 
             <!-- Text Side -->
@@ -287,10 +278,19 @@
         </div>
     </div>
 
-    <footer class="bg-offwhite py-16 text-center text-text-main border-t border-salmon-light/10">
+    <footer class="bg-offwhite py-16 text-center text-text-main border-t border-salmon-light/10 pb-24">
         <p class="font-script text-4xl text-salmon-primary mb-4">Kareem & Nouran</p>
         <p class="text-xs font-light uppercase tracking-[0.4em] text-text-muted">Made with love</p>
     </footer>
+
+    <!-- Global Fix Music Player Control -->
+    <button id="musicToggleBtn"
+        class="fixed bottom-6 right-6 bg-salmon-primary text-white w-14 h-14 rounded-full shadow-[0_4px_20px_rgba(255,140,105,0.4)] flex items-center justify-center hover:scale-110 hover:bg-salmon-dark transition-all duration-300 z-50">
+        <i class="fa-solid fa-volume-high text-xl"></i>
+    </button>
+    <audio id="bgMusic" loop autoplay>
+        <source src="/api/media/background_music.mp3" type="audio/mpeg">
+    </audio>
 
     <script src="script.js"></script>
 </body>

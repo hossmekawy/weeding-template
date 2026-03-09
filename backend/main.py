@@ -44,10 +44,15 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             sender_name TEXT,
             message_text TEXT,
-            image_filename TEXT,
+            image_base64 TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
+    # Auto-migrate if old column exists (basic hack for sqlite)
+    try:
+        c.execute('ALTER TABLE messages ADD COLUMN image_base64 TEXT')
+    except sqlite3.OperationalError:
+        pass # Column already exists
     conn.commit()
     conn.close()
 
@@ -83,26 +88,12 @@ def save_greeting():
 
         image_data = data.get("image", "")
 
-        # Save image locally
-        filename = f"canvas_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}.png"
-        filepath = os.path.join(UPLOADS_FOLDER, filename)
-        
-        image_bytes = None
-        if "," in image_data:
-            image_data = image_data.split(",")[1]
-            try:
-                image_bytes = base64.b64decode(image_data)
-                with open(filepath, "wb") as f:
-                    f.write(image_bytes)
-            except Exception as e:
-                print(f"Failed to save image locally: {e}")
-
-        # Save to DB
+        # Save to DB (Store Base64 directly, no file writing)
         try:
             conn = sqlite3.connect(DB_PATH)
             c = conn.cursor()
-            c.execute('INSERT INTO messages (sender_name, message_text, image_filename) VALUES (?, ?, ?)',
-                      (sender_name, message_text, filename if image_bytes else None))
+            c.execute('INSERT INTO messages (sender_name, message_text, image_base64) VALUES (?, ?, ?)',
+                      (sender_name, message_text, image_data if image_data else None))
             conn.commit()
             conn.close()
         except Exception as e:
@@ -117,8 +108,12 @@ def save_greeting():
         email_content = f"You received a new message:\n\n{full_message}\n\n"
         msg.set_content(email_content)
         
-        if image_bytes:
-            msg.add_attachment(image_bytes, maintype='image', subtype='png', filename='greeting.png')
+        if image_data and "," in image_data:
+            try:
+                image_bytes = base64.b64decode(image_data.split(",")[1])
+                msg.add_attachment(image_bytes, maintype='image', subtype='png', filename='greeting.png')
+            except Exception as e:
+                print(f"Failed to attach image to email: {e}")
             
         try:
             if SENDER_EMAIL and SENDER_PASSWORD and SENDER_EMAIL != "placeholder@example.com":
@@ -230,15 +225,16 @@ def download_pdf():
             pdf.drawString(50, y_position, f"Message: {msg_text}")
             y_position -= 20
 
-            if row['image_filename']:
-                img_path = os.path.join(UPLOADS_FOLDER, row['image_filename'])
-                if os.path.exists(img_path):
-                    try:
-                        # Draw image scaled down
-                        pdf.drawImage(img_path, 50, y_position - 100, width=200, height=100, preserveAspectRatio=True)
-                        y_position -= 120
-                    except Exception as e:
-                        print(f"Error drawing image: {e}")
+            if row['image_base64'] and "," in row['image_base64']:
+                try:
+                    img_data = base64.b64decode(row['image_base64'].split(",")[1])
+                    img_io = BytesIO(img_data)
+                    img_reader = ImageReader(img_io)
+                    # Draw image scaled down
+                    pdf.drawImage(img_reader, 50, y_position - 100, width=200, height=100, preserveAspectRatio=True)
+                    y_position -= 120
+                except Exception as e:
+                    print(f"Error drawing image: {e}")
             
             y_position -= 30 # space between records
             

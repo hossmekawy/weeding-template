@@ -132,8 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Image handling
             let imageHtml = '<span class="text-gray-400 text-xs italic">No drawing</span>';
-            if (msg.image_filename) {
-                imageHtml = `<img src="/api/media/${msg.image_filename}" class="h-16 w-32 object-contain bg-white border border-gray-200 rounded cursor-pointer hover:shadow-md transition" onclick="openImageModal('/api/media/${msg.image_filename}')" alt="Drawing">`;
+            if (msg.image_base64) {
+                imageHtml = `<img src="${msg.image_base64}" class="h-16 w-32 object-contain bg-white border border-gray-200 rounded cursor-pointer hover:shadow-md transition" onclick="openImageModal('${msg.image_base64}')" alt="Drawing">`;
             }
 
             tr.innerHTML = `
