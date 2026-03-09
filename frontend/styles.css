@@ -54,16 +54,16 @@
 
 /* Canvas Selected Color State */
 .color-btn.active {
-    outline: 3px solid #D4A373;
-    outline-offset: 3px;
-    transform: scale(1.1);
+    outline: 2px solid #FF8C69;
+    outline-offset: 4px;
+    transform: scale(1.15);
 }
 
 /* Status Messages */
 .status-message.success {
-    background-color: rgba(85, 107, 47, 0.1);
-    color: #556B2F;
-    border-color: #556B2F;
+    background-color: rgba(255, 140, 105, 0.1);
+    color: #FF8C69;
+    border-color: #FF8C69;
 }
 
 .status-message.error {

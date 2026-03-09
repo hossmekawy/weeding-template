@@ -4,44 +4,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ahmed & Nour | Wedding Invitation</title>
+    <title>Kareem & Nouran | Engagement Invitation</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Montserrat:wght@200;300;400&family=Great+Vibes&family=Inter:wght@300;400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:wght@200;300;400;500&family=Alex+Brush&display=swap"
         rel="stylesheet">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="styles.css">
-    <!-- Tailwind CSS via CDN -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        olive: {
-                            primary: '#556B2F',
-                            light: '#8F9779',
-                            DEFAULT: '#6B705C'
+                        salmon: {
+                            primary: '#FF8C69',
+                            light: '#FFB09C',
+                            dark: '#E57350',
+                            DEFAULT: '#FF8C69'
                         },
                         offwhite: {
-                            DEFAULT: '#FDFBF7',
-                            card: '#FFFFFF'
+                            DEFAULT: '#FFFDFB',
+                            card: '#FFFFFF',
+                            warm: '#FFF5F2'
                         },
-                        gold: '#D4A373',
                         text: {
-                            main: '#2C352D',
-                            muted: '#6B705C'
+                            main: '#4A3B38',
+                            muted: '#8C7A77'
                         }
                     },
                     fontFamily: {
-                        heading: ['Playfair Display', 'serif'],
-                        body: ['Inter', 'sans-serif'],
-                        surname: ['Montserrat', 'sans-serif'],
-                        script: ['Great Vibes', 'cursive']
+                        heading: ['Cormorant Garamond', 'serif'],
+                        body: ['Montserrat', 'sans-serif'],
+                        script: ['Alex Brush', 'cursive']
                     }
                 }
             }
@@ -49,218 +49,247 @@
     </script>
 </head>
 
-<body class="bg-offwhite text-text-main font-body leading-relaxed overflow-x-hidden">
+<body
+    class="bg-offwhite text-text-main font-body leading-relaxed overflow-x-hidden selection:bg-salmon-light selection:text-white">
 
     <!-- Hero Section -->
-    <header class="relative min-h-screen flex flex-col items-center justify-center p-8 text-center hero-bg">
-        <!-- Background Image overlay -->
-        <div class="absolute inset-0 z-0">
-            <img src="hero_photo.jpeg" alt="Ahmed and Nour" class="w-full h-full object-cover object-[center_30%]"
-                onerror="this.src='https://images.unsplash.com/photo-1511285560929-80b456fea0bc?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'">
-            <div class="absolute inset-0 bg-gradient-to-b from-offwhite/90 via-offwhite/70 to-offwhite/95"></div>
+    <header class="relative min-h-screen flex flex-col items-center justify-center p-6 lg:p-12 overflow-hidden">
+        <!-- Abstract gradient background shapes -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
+            <div class="absolute -top-40 -right-40 w-96 h-96 bg-salmon-light/30 rounded-full blur-3xl opacity-70"></div>
+            <div
+                class="absolute top-1/2 -left-20 w-80 h-80 bg-salmon-primary/10 rounded-full blur-3xl -translate-y-1/2">
+            </div>
         </div>
 
-        <div
-            class="z-10 max-w-4xl bg-offwhite/60 backdrop-blur-md p-8 md:p-12 rounded-3xl border border-white/50 shadow-2xl fade-in">
-            <p class="font-heading italic text-xl md:text-2xl text-olive-primary tracking-wide fade-in-up">Together with
-                their families</p>
+        <div class="z-10 w-full max-w-5xl flex flex-col lg:flex-row items-center justify-between gap-12 fade-in">
 
-            <div class="my-10 fade-in-up delay-1">
-                <h1 id="ahmedName"
-                    class="font-script text-7xl md:text-9xl text-text-main leading-none min-h-[70px] md:min-h-[110px]">
+            <!-- Image Side (Trendy Arch Shape) -->
+            <div class="w-full lg:w-1/2 flex justify-center fade-in-up delay-1 relative">
+                <div class="relative w-72 md:w-80 h-[450px] md:h-[500px]">
+                    <div
+                        class="absolute inset-0 border border-salmon-light rounded-t-full rounded-b-full transform translate-x-4 translate-y-4">
+                    </div>
+                    <!-- Hero Image fetched dynamically from admin uploads -->
+                    <img id="dynamicHero" src="/api/media/hero_photo.jpeg" alt="Kareem and Nouran"
+                        class="absolute inset-0 w-full h-full object-cover rounded-t-full rounded-b-full shadow-2xl z-10"
+                        onerror="this.src='hero_photo.jpeg'">
+                </div>
+
+                <!-- Music Player Control -->
+                <button id="musicToggleBtn"
+                    class="absolute bottom-4 right-0 md:-right-8 bg-salmon-primary text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition z-20">
+                    <i class="fa-solid fa-play"></i>
+                </button>
+                <audio id="bgMusic" loop>
+                    <source src="/api/media/background_music.mp3" type="audio/mpeg">
+                </audio>
+            </div>
+
+            <!-- Text Side -->
+            <div class="w-full lg:w-1/2 text-center lg:text-left fade-in-up delay-2">
+                <p class="font-heading italic text-xl md:text-2xl text-salmon-primary tracking-widest mb-6">Together
+                    with their families</p>
+
+                <h1 id="kareemName" class="font-script text-7xl md:text-8xl text-text-main leading-none min-h-[80px]">
                 </h1>
+
+                <div class="flex items-center justify-center lg:justify-start gap-4 my-4">
+                    <div class="w-12 h-px bg-salmon-primary"></div>
+                    <span class="text-4xl text-salmon-light font-script">&amp;</span>
+                    <div class="w-12 h-px bg-salmon-primary"></div>
+                </div>
+
+                <h1 id="nouranName" class="font-script text-7xl md:text-8xl text-text-main leading-none min-h-[80px]">
+                </h1>
+
                 <p
-                    class="font-surname text-xl md:text-2xl tracking-[0.4em] uppercase text-text-muted mt-3 mb-6 font-light">
-                    Ashraf</p>
+                    class="uppercase tracking-[0.3em] text-text-muted text-sm md:text-sm mt-12 mb-6 border-y border-salmon-light/30 py-4 inline-block">
+                    Invite you to their engagement
+                </p>
 
-                <span class="block text-5xl md:text-6xl text-olive-primary font-heading italic my-6">&amp;</span>
-
-                <h1 id="nourName"
-                    class="font-script text-7xl md:text-9xl text-text-main leading-none min-h-[70px] md:min-h-[110px]">
-                </h1>
-                <p class="font-surname text-xl md:text-2xl tracking-[0.4em] uppercase text-text-muted mt-3 font-light">
-                    Yasser</p>
+                <div class="mt-4">
+                    <p class="text-3xl font-heading text-text-main font-medium">March 21, 2026</p>
+                    <p class="text-lg text-salmon-primary font-heading italic mt-2">7:00 PM</p>
+                </div>
             </div>
-
-            <p class="uppercase tracking-[0.2em] text-text-muted text-sm md:text-base mb-8 fade-in-up delay-2">We invite
-                you to celebrate with us</p>
-
-            <div class="fade-in-up delay-3">
-                <p class="text-2xl font-heading text-olive-primary font-medium">March 25, 2026 &bull; 7:00 PM</p>
-                <div class="w-20 h-px bg-gold mx-auto mt-6"></div>
-            </div>
-
-            <a href="#countdown-section"
-                class="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-2xl text-olive-primary animate-bounce fade-in delay-4">
-                <i class="fa-solid fa-chevron-down drop-shadow-md"></i>
-            </a>
         </div>
+
+        <a href="#countdown-section"
+            class="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-3xl text-salmon-primary hover:text-salmon-dark transition-colors animate-bounce fade-in delay-4">
+            <i class="fa-solid fa-angle-down font-light"></i>
+        </a>
     </header>
 
     <!-- Countdown Section -->
-    <section id="countdown-section" class="py-24 bg-white shadow-[0_10px_30px_rgba(85,107,47,0.05)]">
+    <section id="countdown-section" class="py-24 bg-white relative">
         <div class="max-w-5xl mx-auto px-6 reveal">
-            <h2
-                class="font-heading text-4xl md:text-5xl text-center text-olive-primary mb-4 pb-4 relative after:content-[''] after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-16 after:h-0.5 after:bg-gold">
-                The Big Day
+            <h2 class="font-heading text-4xl md:text-5xl text-center text-text-main mb-16 font-light">
+                Our <span class="text-salmon-primary italic">Engagement</span> Day
             </h2>
 
-            <div class="flex justify-center flex-wrap gap-4 md:gap-8 mt-12" id="countdown">
+            <div class="flex justify-center flex-wrap gap-4 md:gap-8" id="countdown">
+                <!-- Days -->
                 <div
-                    class="flex flex-col items-center bg-offwhite p-6 md:p-8 rounded-2xl min-w-[120px] shadow-sm border border-olive-primary/10 hover:-translate-y-2 hover:border-olive-light transition-all duration-300 group">
-                    <span id="days"
-                        class="text-5xl md:text-6xl font-heading text-olive-primary font-light leading-none mb-2 group-hover:scale-110 transition-transform">00</span>
-                    <p class="uppercase text-xs tracking-[0.2em] text-text-muted">Days</p>
+                    class="flex flex-col items-center bg-offwhite-warm w-28 h-28 md:w-36 md:h-36 rounded-full justify-center shadow-lg border-4 border-white hover:scale-105 transition-transform duration-300">
+                    <span id="days" class="text-4xl md:text-5xl font-heading text-salmon-primary mb-1">00</span>
+                    <p class="uppercase text-[10px] md:text-xs tracking-[0.2em] text-text-muted">Days</p>
                 </div>
+                <!-- Hours -->
                 <div
-                    class="flex flex-col items-center bg-offwhite p-6 md:p-8 rounded-2xl min-w-[120px] shadow-sm border border-olive-primary/10 hover:-translate-y-2 hover:border-olive-light transition-all duration-300 group">
-                    <span id="hours"
-                        class="text-5xl md:text-6xl font-heading text-olive-primary font-light leading-none mb-2 group-hover:scale-110 transition-transform">00</span>
-                    <p class="uppercase text-xs tracking-[0.2em] text-text-muted">Hours</p>
+                    class="flex flex-col items-center bg-offwhite-warm w-28 h-28 md:w-36 md:h-36 rounded-full justify-center shadow-lg border-4 border-white hover:scale-105 transition-transform duration-300">
+                    <span id="hours" class="text-4xl md:text-5xl font-heading text-salmon-primary mb-1">00</span>
+                    <p class="uppercase text-[10px] md:text-xs tracking-[0.2em] text-text-muted">Hours</p>
                 </div>
+                <!-- Minutes -->
                 <div
-                    class="flex flex-col items-center bg-offwhite p-6 md:p-8 rounded-2xl min-w-[120px] shadow-sm border border-olive-primary/10 hover:-translate-y-2 hover:border-olive-light transition-all duration-300 group">
-                    <span id="minutes"
-                        class="text-5xl md:text-6xl font-heading text-olive-primary font-light leading-none mb-2 group-hover:scale-110 transition-transform">00</span>
-                    <p class="uppercase text-xs tracking-[0.2em] text-text-muted">Minutes</p>
+                    class="flex flex-col items-center bg-offwhite-warm w-28 h-28 md:w-36 md:h-36 rounded-full justify-center shadow-lg border-4 border-white hover:scale-105 transition-transform duration-300">
+                    <span id="minutes" class="text-4xl md:text-5xl font-heading text-salmon-primary mb-1">00</span>
+                    <p class="uppercase text-[10px] md:text-xs tracking-[0.2em] text-text-muted">Minutes</p>
                 </div>
+                <!-- Seconds -->
                 <div
-                    class="flex flex-col items-center bg-offwhite p-6 md:p-8 rounded-2xl min-w-[120px] shadow-sm border border-olive-primary/10 hover:-translate-y-2 hover:border-olive-light transition-all duration-300 group">
-                    <span id="seconds"
-                        class="text-5xl md:text-6xl font-heading text-olive-primary font-light leading-none mb-2 group-hover:scale-110 transition-transform">00</span>
-                    <p class="uppercase text-xs tracking-[0.2em] text-text-muted">Seconds</p>
+                    class="flex flex-col items-center bg-offwhite-warm w-28 h-28 md:w-36 md:h-36 rounded-full justify-center shadow-lg border-4 border-white hover:scale-105 transition-transform duration-300">
+                    <span id="seconds" class="text-4xl md:text-5xl font-heading text-salmon-primary mb-1">00</span>
+                    <p class="uppercase text-[10px] md:text-xs tracking-[0.2em] text-text-muted">Seconds</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Location Section -->
-    <section class="py-24 bg-offwhite">
-        <div class="max-w-4xl mx-auto px-6 text-center reveal">
-            <h2
-                class="font-heading text-4xl md:text-5xl text-center text-olive-primary mb-4 pb-4 relative after:content-[''] after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-16 after:h-0.5 after:bg-gold">
-                Location
+    <section class="py-24 bg-offwhite-warm relative overflow-hidden">
+        <!-- Floating decor -->
+        <i class="fa-solid fa-ring text-8xl text-salmon-light/10 absolute -top-10 -right-10 transform rotate-45"></i>
+
+        <div class="max-w-4xl mx-auto px-6 text-center reveal relative z-10">
+            <h2 class="font-heading text-4xl md:text-5xl text-center text-text-main mb-12 font-light">
+                The <span class="text-salmon-primary italic">Location</span>
             </h2>
-            <div class="mt-8 mb-10">
-                <p class="font-heading text-2xl md:text-3xl text-text-main mb-2">The Westin Cairo Golf Resort & Spa</p>
-                <p class="text-text-muted font-light tracking-wide">Road 90, New Cairo City, Cairo Governorate, Egypt
+
+            <div class="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-salmon-light/20 relative">
+                <div
+                    class="absolute -top-6 left-1/2 -translate-x-1/2 bg-salmon-primary text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg">
+                    <i class="fa-solid fa-location-dot"></i>
+                </div>
+
+                <h3 class="font-heading text-2xl md:text-3xl text-text-main mt-4 mb-2">El Farh Tower</h3>
+                <p class="text-text-muted font-light tracking-wide text-sm md:text-base mb-8 uppercase">
+                    Touril Street, Ali Khalefa, Mansoura, Dakahlia, Egypt
                 </p>
-            </div>
 
-            <div class="rounded-2xl overflow-hidden shadow-xl mb-10 border-8 border-white">
-                <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3454.437146522!2d31.51614761499554!3d30.01211158189445!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14581f44e8ec6aa1%3A0xc3fec3f37b120c43!2nThe%20Westin%20Cairo%20Golf%20Resort%20%26%20Spa%2C%20Katameya%20Dunes!5e0!3m2!1sen!2seg!4v1680193108603!5m2!1sen!2seg"
-                    class="w-full h-[400px] md:h-[500px]" style="border:0;" allowfullscreen="" loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade"></iframe>
-            </div>
+                <div class="rounded-xl overflow-hidden shadow-inner mb-8 bg-gray-100">
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3419.664465492211!2d31.396344215017424!3d31.050307081514064!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14f79da8b6241a87%3A0xc3fec3f37b120c43!2sEl%20Farh%20Tower!5e0!3m2!1sen!2seg!4v1680193108603!5m2!1sen!2seg"
+                        class="w-full h-[300px] md:h-[400px] grayscale hover:grayscale-0 transition-all duration-700"
+                        style="border:0;" allowfullscreen="" loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
 
-            <a href="https://www.google.com/maps/place/The+Westin+Cairo+Golf+Resort+%26+Spa/data=!4m2!3m1!1s0x14582233bf32bfbf:0x31b9a8170d611f36?sa=X&ved=1t:242&ictx=111"
-                target="_blank"
-                class="inline-flex items-center gap-2 px-8 py-4 bg-olive-primary hover:bg-text-main text-white rounded-full uppercase tracking-widest text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-1">
-                <i class="fa-solid fa-map-location-dot"></i> Get Directions
-            </a>
+                <a href="https://www.google.com/maps/search/?api=1&query=El+Farh+Tower,+Touril+Street,+Ali+Khalefa,+Mansoura,+Dakahlia,+Egypt"
+                    target="_blank"
+                    class="inline-block px-10 py-4 bg-transparent border border-salmon-primary text-salmon-primary hover:bg-salmon-primary hover:text-white rounded-full uppercase tracking-[0.2em] text-xs transition-all duration-300">
+                    Open in Google Maps
+                </a>
+            </div>
         </div>
     </section>
 
-    <!-- Guestbook / Canvas Section -->
-    <section id="guestbook" class="py-24 bg-white relative overflow-hidden">
-        <!-- Decorative blob -->
-        <div class="absolute -top-40 -right-40 w-96 h-96 bg-olive-light/10 rounded-full blur-3xl pointer-events-none">
-        </div>
-        <div class="absolute top-40 -left-40 w-80 h-80 bg-gold/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div class="max-w-3xl mx-auto px-6 relative z-10 reveal">
-            <h2
-                class="font-heading text-4xl md:text-5xl text-center text-olive-primary mb-4 pb-4 relative after:content-[''] after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-16 after:h-0.5 after:bg-gold">
-                Leave a Message
+    <!-- Guestbook Section -->
+    <section id="guestbook" class="py-24 bg-white relative">
+        <div class="max-w-4xl mx-auto px-6 reveal z-10 relative">
+            <h2 class="font-heading text-4xl md:text-5xl text-center text-text-main mb-4 font-light">
+                Leave a <span class="text-salmon-primary italic">Message</span>
             </h2>
-            <p class="text-center text-text-muted mb-12 max-w-xl mx-auto">Draw us a picture or write a heartfelt message
-                to keep in our memories.</p>
+            <p class="text-center text-text-muted mb-12 max-w-xl mx-auto font-light text-sm tracking-wide">
+                Draw us a picture or write a heartfelt message to keep in our memories.
+            </p>
 
-            <div
-                class="bg-offwhite rounded-3xl p-6 md:p-8 shadow-[0_15px_40px_rgba(0,0,0,0.06)] border border-olive-primary/10 transition-transform duration-500 hover:shadow-[0_20px_50px_rgba(85,107,47,0.1)]">
+            <div class="bg-offwhite-warm rounded-[2.5rem] p-6 md:p-10 shadow-lg border border-salmon-light/10">
 
-                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-                    <div class="flex gap-3">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-6">
+                    <div class="flex gap-4">
                         <button
-                            class="color-btn active w-9 h-9 rounded-full border-2 border-white shadow-md transition-transform hover:scale-110"
-                            style="background: #2C352D;" data-color="#2C352D"></button>
+                            class="color-btn active w-10 h-10 rounded-full border-[3px] border-white shadow-sm transition-transform hover:scale-110"
+                            style="background: #4A3B38;" data-color="#4A3B38"></button>
                         <button
-                            class="color-btn w-9 h-9 rounded-full border-2 border-white shadow-md transition-transform hover:scale-110"
-                            style="background: #556B2F;" data-color="#556B2F"></button>
+                            class="color-btn w-10 h-10 rounded-full border-[3px] border-white shadow-sm transition-transform hover:scale-110"
+                            style="background: #FF8C69;" data-color="#FF8C69"></button>
                         <button
-                            class="color-btn w-9 h-9 rounded-full border-2 border-white shadow-md transition-transform hover:scale-110"
-                            style="background: #A5A58D;" data-color="#A5A58D"></button>
+                            class="color-btn w-10 h-10 rounded-full border-[3px] border-white shadow-sm transition-transform hover:scale-110"
+                            style="background: #FFB09C;" data-color="#FFB09C"></button>
                         <button
-                            class="color-btn w-9 h-9 rounded-full border-2 border-white shadow-md transition-transform hover:scale-110"
-                            style="background: #D4A373;" data-color="#D4A373"></button>
-                        <button
-                            class="color-btn w-9 h-9 rounded-full border-2 border-white shadow-md transition-transform hover:scale-110"
-                            style="background: #B68D40;" data-color="#B68D40"></button>
+                            class="color-btn w-10 h-10 rounded-full border-[3px] border-white shadow-sm transition-transform hover:scale-110"
+                            style="background: #8C7A77;" data-color="#8C7A77"></button>
                     </div>
                     <button id="clearBtn"
-                        class="text-text-muted hover:text-olive-primary flex items-center gap-2 transition-colors">
+                        class="text-xs uppercase tracking-widest text-text-muted hover:text-salmon-primary transition-colors flex items-center gap-2 border border-text-muted/30 hover:border-salmon-primary px-4 py-2 rounded-full">
                         <i class="fa-solid fa-eraser"></i> Clear Canvas
                     </button>
                 </div>
 
                 <div
-                    class="w-full bg-white rounded-xl overflow-hidden mb-6 border border-olive-light/30 shadow-inner group">
+                    class="w-full bg-white rounded-2xl overflow-hidden mb-8 border border-salmon-light/20 shadow-inner">
                     <canvas id="drawingCanvas" width="800" height="400"
                         class="w-full cursor-crosshair touch-none"></canvas>
                 </div>
 
-                <div class="mb-4">
-                    <input type="text" id="guestName" placeholder="Your beautiful name..."
-                        class="w-full p-4 rounded-xl border border-olive-light/30 bg-white focus:outline-none focus:ring-2 focus:ring-olive-light/50 focus:border-olive-primary transition-all shadow-inner font-body">
-                </div>
-                <div class="mb-6">
-                    <textarea id="guestMessage" placeholder="Write your beautiful message here..."
-                        class="w-full min-h-[140px] p-5 rounded-xl border border-olive-light/30 bg-white focus:outline-none focus:ring-2 focus:ring-olive-light/50 focus:border-olive-primary transition-all resize-y shadow-inner font-body"></textarea>
-                </div>
+                <div class="space-y-6">
+                    <div>
+                        <input type="text" id="guestName" placeholder="Your name..."
+                            class="w-full p-5 rounded-2xl border border-salmon-light/20 bg-white focus:outline-none focus:ring-1 focus:ring-salmon-primary focus:border-salmon-primary transition-all shadow-sm font-body text-sm">
+                    </div>
+                    <div>
+                        <textarea id="guestMessage" placeholder="Your beautiful message..."
+                            class="w-full min-h-[120px] p-5 rounded-2xl border border-salmon-light/20 bg-white focus:outline-none focus:ring-1 focus:ring-salmon-primary focus:border-salmon-primary transition-all resize-y shadow-sm font-body text-sm"></textarea>
+                    </div>
 
-                <div id="statusMessage" class="hidden my-4 p-4 rounded-lg text-center font-medium border"></div>
+                    <div id="statusMessage" class="hidden my-4 p-4 rounded-xl text-center font-medium text-sm"></div>
 
-                <button id="saveBtn"
-                    class="w-full py-4 bg-olive-primary hover:bg-text-main text-white rounded-xl uppercase tracking-widest text-sm transition-all shadow-md flex justify-center items-center gap-3">
-                    <i class="fa-solid fa-paper-plane"></i> Send Greeting
-                </button>
+                    <button id="saveBtn"
+                        class="w-full py-5 bg-salmon-primary hover:bg-salmon-dark text-white rounded-2xl uppercase tracking-[0.2em] text-sm transition-all duration-300 shadow-lg shadow-salmon-primary/30 flex justify-center items-center gap-3">
+                        <i class="fa-regular fa-paper-plane"></i> Send Greeting
+                    </button>
+                </div>
             </div>
         </div>
     </section>
 
     <!-- Success Modal -->
     <div id="successModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-text-main/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+        class="fixed inset-0 z-50 flex items-center justify-center bg-text-main/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-500">
         <div
-            class="bg-offwhite rounded-3xl p-8 md:p-12 max-w-md w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-300 border border-white/50 relative text-center">
+            class="bg-white rounded-[2rem] p-8 md:p-12 max-w-md w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-500 border border-salmon-light/50 text-center relative overflow-hidden">
+
+            <!-- Abstract decor -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-salmon-light/20 rounded-full blur-xl"></div>
 
             <button id="closeModalBtn"
-                class="absolute top-4 right-4 text-text-muted hover:text-text-main transition-colors text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-olive-light/10">
+                class="absolute top-6 right-6 text-text-muted hover:text-salmon-primary transition-colors w-8 h-8 flex items-center justify-center rounded-full bg-offwhite-warm z-10">
                 <i class="fa-solid fa-xmark"></i>
             </button>
 
             <div
-                class="w-20 h-20 rounded-full bg-olive-primary/10 text-olive-primary flex items-center justify-center text-4xl mx-auto mb-6">
-                <i class="fa-solid fa-heart"></i>
+                class="w-24 h-24 rounded-full bg-salmon-light/20 text-salmon-primary flex items-center justify-center text-4xl mx-auto mb-8 relative z-10">
+                <i class="fa-solid fa-heart animate-pulse"></i>
             </div>
 
-            <h3 class="font-heading text-3xl text-olive-primary mb-4">Thank You!</h3>
+            <h3 class="font-heading text-4xl text-text-main mb-4 relative z-10">Thank You!</h3>
 
-            <p class="text-text-muted text-lg leading-relaxed mb-6 font-light">
-                رسالتكوا الجميلة ومشاعركم الطيبة وصلت لأحمد ونور بكل حب وفرحة.. مستنيين أشوفكم تنورونا!
+            <p class="text-text-muted text-lg leading-relaxed mb-8 font-body font-light relative z-10" dir="rtl">
+                رسالتكوا الجميلة ومشاعركم الطيبة وصلت لكريم ونوران بكل حب.. مستنيين أشوفكم تنورونا في خطوبتنا!
             </p>
 
             <button id="modalDoneBtn"
-                class="w-full py-4 bg-olive-primary hover:bg-text-main text-white rounded-xl uppercase tracking-widest text-sm transition-all shadow-md">
+                class="w-full py-4 bg-text-main hover:bg-black text-white rounded-xl uppercase tracking-[0.2em] text-sm transition-all relative z-10">
                 Close
             </button>
         </div>
     </div>
 
-    <footer class="bg-text-main py-12 text-center text-offwhite border-t border-olive-primary/20">
-        <p class="font-heading text-2xl italic mb-2 tracking-wider">Ahmed & Nour</p>
-        <p class="text-sm font-light uppercase tracking-[0.3em] text-white/50">Made with love</p>
+    <footer class="bg-offwhite py-16 text-center text-text-main border-t border-salmon-light/10">
+        <p class="font-script text-4xl text-salmon-primary mb-4">Kareem & Nouran</p>
+        <p class="text-xs font-light uppercase tracking-[0.4em] text-text-muted">Made with love</p>
     </footer>
 
     <script src="script.js"></script>

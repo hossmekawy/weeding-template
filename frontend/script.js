@@ -21,8 +21,26 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Trigger typewriter for names with a slight delay so it happens after the fade-in
-    typeWriter('ahmedName', 'Ahmed', 150, 400);
-    typeWriter('nourName', 'Nour', 150, 1200); // Starts after Ahmed finishes
+    typeWriter('kareemName', 'Kareem', 150, 400);
+    typeWriter('nouranName', 'Nouran', 150, 1200); // Starts after Kareem finishes
+
+    // --- Audio Control ---
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggleBtn = document.getElementById('musicToggleBtn');
+    let isPlaying = false;
+
+    if (musicToggleBtn && bgMusic) {
+        musicToggleBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicToggleBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            } else {
+                bgMusic.play().catch(e => console.log("Audio play failed:", e));
+                musicToggleBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+            }
+            isPlaying = !isPlaying;
+        });
+    }
 
     // --- Scroll Animations ---
     const revealElements = document.querySelectorAll('.reveal');
@@ -46,9 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
     revealElements.forEach(el => revealOnScroll.observe(el));
 
 
-    // --- Countdown Timer ---
-    // Target date: March 25, 2026 20:00:00 (8 PM)
-    const targetDate = new Date('March 25, 2026 20:00:00').getTime();
+    // Target date: March 21, 2026 20:00:00 (8 PM)
+    const targetDate = new Date('March 21, 2026 20:00:00').getTime();
 
     const elements = {
         days: document.getElementById('days'),
@@ -95,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#2C352D'; // Default text color
+    ctx.strokeStyle = '#4A3B38'; // Default text color
 
     // Fill canvas with white initially (so saving to image doesn't have transparent background)
     ctx.fillStyle = '#FFFFFF';
