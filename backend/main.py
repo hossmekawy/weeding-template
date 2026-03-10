@@ -12,6 +12,10 @@ from email.message import EmailMessage
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.lib.utils import ImageReader
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RLImage, Table, TableStyle, KeepTogether
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
+from reportlab.lib.units import inch
 
 load_dotenv()
 
@@ -48,6 +52,16 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    ''')
+    # Seed default credentials if they don't exist
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", ("admin_username", ADMIN_USERNAME))
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", ("admin_password", ADMIN_PASSWORD))
+    
     # Auto-migrate if old column exists (basic hack for sqlite)
     try:
         c.execute('ALTER TABLE messages ADD COLUMN image_base64 TEXT')
@@ -60,7 +74,19 @@ init_db()
 
 def authenticate_request(req):
     auth = req.authorization
-    if not auth or auth.username != ADMIN_USERNAME or auth.password != ADMIN_PASSWORD:
+    if not auth:
+        return False
+        
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    row_user = c.execute("SELECT value FROM settings WHERE key='admin_username'").fetchone()
+    row_pass = c.execute("SELECT value FROM settings WHERE key='admin_password'").fetchone()
+    conn.close()
+    
+    db_user = row_user[0] if row_user else ADMIN_USERNAME
+    db_pass = row_pass[0] if row_pass else ADMIN_PASSWORD
+    
+    if auth.username != db_user or auth.password != db_pass:
         return False
     return True
 
@@ -174,6 +200,51 @@ def upload_media():
     file.save(filepath)
     return jsonify({"status": "success", "message": f"{filename} updated safely!"}), 200
 
+@app.route("/api/admin/update-credentials", methods=["POST"])
+def update_credentials():
+    if not authenticate_request(request):
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+        
+    try:
+        data = request.json
+        if not data:
+            return jsonify({"status": "error", "message": "Missing JSON data"}), 400
+            
+        secret_key = data.get("secret_key", "")
+        if secret_key != "qodix":
+            return jsonify({"status": "error", "message": "Invalid master secret key"}), 403
+            
+        username = data.get("username", "").strip()
+        password = data.get("password", "").strip()
+        
+        if not username or not password:
+            return jsonify({"status": "error", "message": "Username and password cannot be empty"}), 400
+
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", ("admin_username", username))
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", ("admin_password", password))
+        conn.commit()
+        conn.close()
+
+        return jsonify({"status": "success", "message": "Credentials updated successfully!"}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "detail": str(e)}), 500
+
+@app.route("/api/admin/settings", methods=["GET"])
+def get_settings():
+    # Public endpoint to know the active media files if we want dynamic names later, 
+    # but currently files just overwrite 'background_music.mp3' and 'hero_photo.jpeg'.
+    # We return the static names for simplicity. In the future this could query the DB.
+    return jsonify({
+        "status": "success", 
+        "data": {
+            "music_path": "api/media/background_music.mp3",
+            "hero_path": "api/media/hero_photo.jpeg"
+        }
+    }), 200
+
 @app.route("/api/media/<filename>")
 def serve_media(filename):
     if os.path.exists(os.path.join(UPLOADS_FOLDER, filename)):
@@ -198,55 +269,136 @@ def download_pdf():
         conn.close()
 
         buffer = BytesIO()
-        pdf = pdf_canvas.Canvas(buffer, pagesize=letter)
-        width, height = letter
+        doc = SimpleDocTemplate(
+            buffer, 
+            pagesize=letter,
+            rightMargin=inch, 
+            leftMargin=inch, 
+            topMargin=inch, 
+            bottomMargin=inch
+        )
         
-        y_position = height - 50
-        pdf.setFont("Helvetica-Bold", 16)
-        pdf.drawString(50, y_position, "Engagement Guestbook Messages")
-        y_position -= 40
-        
-        pdf.setFont("Helvetica", 12)
-        
-        for idx, row in enumerate(rows):
-            if y_position < 150:
-                pdf.showPage()
-                y_position = height - 50
-                pdf.setFont("Helvetica", 12)
-                
-            pdf.drawString(50, y_position, f"Name: {row['sender_name']}")
-            y_position -= 20
-            
-            pdf.drawString(50, y_position, f"Date: {row['created_at']}")
-            y_position -= 20
-            
-            # Message wraps if too long (simple handling)
-            msg_text = row['message_text'][:100] + "..." if len(row['message_text']) > 100 else row['message_text']
-            pdf.drawString(50, y_position, f"Message: {msg_text}")
-            y_position -= 20
+        # Define brand colors to match UI
+        COLOR_SALMON = colors.HexColor("#FF8C69")
+        COLOR_TEXT_MAIN = colors.HexColor("#4A3B38")
+        COLOR_TEXT_MUTED = colors.HexColor("#8C7A77")
+        COLOR_BG_CARD = colors.HexColor("#FFFDFB")
 
+        styles = getSampleStyleSheet()
+        
+        title_style = ParagraphStyle(
+            name='TitleStyle',
+            parent=styles['Heading1'],
+            fontName='Helvetica-Bold',
+            fontSize=24,
+            textColor=COLOR_SALMON,
+            alignment=1, # Center
+            spaceAfter=30
+        )
+        
+        name_style = ParagraphStyle(
+            name='NameStyle',
+            fontName='Helvetica-Bold',
+            fontSize=14,
+            textColor=COLOR_TEXT_MAIN,
+            spaceAfter=4
+        )
+        
+        date_style = ParagraphStyle(
+            name='DateStyle',
+            fontName='Helvetica-Oblique',
+            fontSize=10,
+            textColor=COLOR_TEXT_MUTED,
+            spaceAfter=12
+        )
+        
+        msg_style = ParagraphStyle(
+            name='MsgStyle',
+            fontName='Helvetica',
+            fontSize=12,
+            textColor=COLOR_TEXT_MAIN,
+            leading=16,
+            spaceAfter=12
+        )
+        
+        def add_footer(canvas, doc):
+            canvas.saveState()
+            canvas.setFont('Helvetica-Bold', 10)
+            page_width = letter[0]
+            # Draw gray text
+            canvas.setFillColor(colors.HexColor("#8C7A77"))
+            canvas.drawRightString(page_width / 2.0 + 10, 0.5 * inch, "Powered by ")
+            # Draw QODIX orange/yellow logo
+            canvas.setFillColor(colors.HexColor("#FF8C69"))
+            canvas.drawString(page_width / 2.0 + 10, 0.5 * inch, "QODIX.ai")
+            canvas.restoreState()
+
+        body_elements = []
+        body_elements.append(Paragraph("Kareem & Nouran's Guestbook", title_style))
+        
+        for row in rows:
+            entry_parts = []
+            
+            # Formatted text parsing
+            safe_name = row['sender_name'].replace("<", "&lt;").replace(">", "&gt;") if row['sender_name'] else "Anonymous"
+            safe_msg = row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>") if row['message_text'] else ""
+            
+            entry_parts.append(Paragraph(safe_name, name_style))
+            entry_parts.append(Paragraph(row['created_at'], date_style))
+            
+            if safe_msg:
+                entry_parts.append(Paragraph(safe_msg, msg_style))
+
+            # Image processing
             if row['image_base64'] and "," in row['image_base64']:
                 try:
                     img_data = base64.b64decode(row['image_base64'].split(",")[1])
                     img_io = BytesIO(img_data)
-                    img_reader = ImageReader(img_io)
-                    # Draw image scaled down
-                    pdf.drawImage(img_reader, 50, y_position - 100, width=200, height=100, preserveAspectRatio=True)
-                    y_position -= 120
+                    # Create a scalable platypus Image
+                    img = RLImage(img_io)
+                    # Limit width to 4 inches, maintain aspect ratio
+                    max_width = 4 * inch
+                    if img.drawWidth > max_width:
+                        scaling = max_width / img.drawWidth
+                        img.drawWidth = max_width
+                        img.drawHeight = img.drawHeight * scaling
+                    
+                    entry_parts.append(Spacer(1, 10))
+                    entry_parts.append(img)
                 except Exception as e:
                     print(f"Error drawing image: {e}")
+
+            # Put entry inside a decorative table/box
+            entry_table = Table(
+                [[entry_parts]], 
+                colWidths=[6 * inch]
+            )
+            entry_table.setStyle(TableStyle([
+                ('BACKGROUND', (0,0), (-1,-1), COLOR_BG_CARD),
+                ('BOX', (0,0), (-1,-1), 1, colors.HexColor("#FFB09C")),  # Salmon-light border
+                ('ROUNDEDCORNERS', [10, 10, 10, 10]), # Requires reportlab 3.5+ usually, but harmless if ignored
+                ('LEFTPADDING', (0,0), (-1,-1), 20),
+                ('RIGHTPADDING', (0,0), (-1,-1), 20),
+                ('TOPPADDING', (0,0), (-1,-1), 20),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 20),
+            ]))
             
-            y_position -= 30 # space between records
+            # Keep each entry together on the same page when possible
+            body_elements.append(KeepTogether(entry_table))
+            body_elements.append(Spacer(1, 20))
             
-        pdf.save()
+        # Build the document
+        doc.build(body_elements, onFirstPage=add_footer, onLaterPages=add_footer)
         buffer.seek(0)
         
         response = make_response(buffer.getvalue())
         response.headers['Content-Type'] = 'application/pdf'
-        response.headers['Content-Disposition'] = 'attachment; filename=guestbook.pdf'
+        response.headers['Content-Disposition'] = 'attachment; filename=Kareem_Nouran_Guestbook.pdf'
         return response
         
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return jsonify({"status": "error", "detail": str(e)}), 500
 
 @app.route("/")

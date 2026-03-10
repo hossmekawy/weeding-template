@@ -1,6 +1,12 @@
 // Wait for DOM to load
 document.addEventListener('DOMContentLoaded', () => {
 
+    // --- Prevent Browser Caching for Media ---
+    const dynamicHero = document.getElementById('dynamicHero');
+    if (dynamicHero) {
+        dynamicHero.src = `/api/media/hero_photo.jpeg?t=${new Date().getTime()}`;
+    }
+
     // --- Typewriter Effect ---
     const typeWriter = (elementId, text, speed, delay) => {
         const element = document.getElementById(elementId);
@@ -30,15 +36,39 @@ document.addEventListener('DOMContentLoaded', () => {
     let isPlaying = false;
 
     if (musicToggleBtn && bgMusic) {
+        // Fix caching issue by reloading the audio with a timestamp
+        const source = bgMusic.querySelector('source');
+        if (source) {
+            source.src = `/api/media/background_music.mp3?t=${new Date().getTime()}`;
+            bgMusic.load();
+        }
+        // Attempt autoplay explicitly to catch the promise rejection
+        const playPromise = bgMusic.play();
+        
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                // Autoplay succeeded
+                isPlaying = true;
+                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high text-xl"></i>';
+            }).catch(error => {
+                // Autoplay blocked by browser
+                console.log("Autoplay prevents audio from playing automatically:", error);
+                isPlaying = false;
+                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-xl"></i>';
+            });
+        }
+
         musicToggleBtn.addEventListener('click', () => {
             if (isPlaying) {
                 bgMusic.pause();
-                musicToggleBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-xl"></i>';
+                isPlaying = false;
             } else {
-                bgMusic.play().catch(e => console.log("Audio play failed:", e));
-                musicToggleBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                bgMusic.play().then(() => {
+                    musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high text-xl"></i>';
+                    isPlaying = true;
+                }).catch(e => console.log("Audio play failed on click:", e));
             }
-            isPlaying = !isPlaying;
         });
     }
 
