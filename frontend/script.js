@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const bgMusic = document.getElementById('bgMusic');
     const musicToggleBtn = document.getElementById('musicToggleBtn');
     let isPlaying = false;
+    let interactionTriggered = false;
 
     if (musicToggleBtn && bgMusic) {
         // Fix caching issue by reloading the audio with a timestamp
@@ -42,31 +43,61 @@ document.addEventListener('DOMContentLoaded', () => {
             source.src = `/api/media/background_music.mp3?t=${new Date().getTime()}`;
             bgMusic.load();
         }
+
+        const setPlayingState = () => {
+            isPlaying = true;
+            musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high text-xl"></i>';
+        };
+
+        const setMutedState = () => {
+            isPlaying = false;
+            musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-xl"></i>';
+        };
+
         // Attempt autoplay explicitly to catch the promise rejection
         const playPromise = bgMusic.play();
         
         if (playPromise !== undefined) {
             playPromise.then(() => {
-                // Autoplay succeeded
-                isPlaying = true;
-                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high text-xl"></i>';
+                // Autoplay succeeded natively
+                setPlayingState();
+                interactionTriggered = true;
             }).catch(error => {
-                // Autoplay blocked by browser
-                console.log("Autoplay prevents audio from playing automatically:", error);
-                isPlaying = false;
-                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-xl"></i>';
+                // Autoplay blocked by browser. We wait for user interaction.
+                console.log("Autoplay blocked. Awaiting user interaction...");
+                setMutedState();
+                
+                const playOnInteraction = () => {
+                    if (!interactionTriggered && !isPlaying) {
+                        bgMusic.play().then(() => {
+                            setPlayingState();
+                            interactionTriggered = true;
+                            // Clean up listeners
+                            ['click', 'touchstart', 'scroll'].forEach(evt => {
+                                document.removeEventListener(evt, playOnInteraction);
+                            });
+                        }).catch(e => console.log("Interaction play failed:", e));
+                    }
+                };
+
+                // Add invisible listeners to start music as soon as they engage with the page
+                ['click', 'touchstart', 'scroll'].forEach(evt => {
+                    document.addEventListener(evt, playOnInteraction, { once: true });
+                });
             });
         }
 
-        musicToggleBtn.addEventListener('click', () => {
+        musicToggleBtn.addEventListener('click', (e) => {
+            // Stop event bubbling so we don't accidentally re-trigger the interaction listener
+            e.stopPropagation(); 
             if (isPlaying) {
                 bgMusic.pause();
-                musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-xl"></i>';
-                isPlaying = false;
+                setMutedState();
+                interactionTriggered = true; // They manually interacted, disable auto-trigger
             } else {
                 bgMusic.play().then(() => {
-                    musicToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high text-xl"></i>';
-                    isPlaying = true;
+                    setPlayingState();
+                    interactionTriggered = true;
                 }).catch(e => console.log("Audio play failed on click:", e));
             }
         });
