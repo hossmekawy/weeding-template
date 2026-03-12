@@ -341,13 +341,32 @@ def download_pdf():
             
             # Formatted text parsing
             safe_name = row['sender_name'].replace("<", "&lt;").replace(">", "&gt;") if row['sender_name'] else "Anonymous"
-            safe_msg = row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>") if row['message_text'] else ""
             
             entry_parts.append(Paragraph(safe_name, name_style))
             entry_parts.append(Paragraph(row['created_at'], date_style))
             
-            if safe_msg:
-                entry_parts.append(Paragraph(safe_msg, msg_style))
+            raw_msg = row['message_text'] if row['message_text'] else ""
+            if raw_msg:
+                # Split by \n first to preserve explicit user paragraphs
+                lines = raw_msg.split("\n")
+                max_len = 500  # Safe max length to wrap properly without layout errors
+
+                for line in lines:
+                    line = line.replace("<", "&lt;").replace(">", "&gt;")
+
+                    # Chunk long lines to ensure they don't break ReportLab's row limit
+                    while len(line) > max_len:
+                        split_at = line.rfind(' ', 0, max_len)
+                        if split_at == -1:
+                            split_at = max_len
+
+                        chunk = line[:split_at].strip()
+                        if chunk:
+                            entry_parts.append(Paragraph(chunk, msg_style))
+                        line = line[split_at:].strip()
+
+                    if line:
+                        entry_parts.append(Paragraph(line, msg_style))
 
             # Image processing
             if row['image_base64'] and "," in row['image_base64']:
@@ -369,9 +388,13 @@ def download_pdf():
                     print(f"Error drawing image: {e}")
 
             # Put entry inside a decorative table/box
+            # Each part is in a separate row so the table can be split across pages
+            table_data = [[part] for part in entry_parts]
+
             entry_table = Table(
-                [[entry_parts]], 
-                colWidths=[6 * inch]
+                table_data,
+                colWidths=[6 * inch],
+                splitByRow=1
             )
             entry_table.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,-1), COLOR_BG_CARD),
@@ -379,12 +402,14 @@ def download_pdf():
                 ('ROUNDEDCORNERS', [10, 10, 10, 10]), # Requires reportlab 3.5+ usually, but harmless if ignored
                 ('LEFTPADDING', (0,0), (-1,-1), 20),
                 ('RIGHTPADDING', (0,0), (-1,-1), 20),
-                ('TOPPADDING', (0,0), (-1,-1), 20),
-                ('BOTTOMPADDING', (0,0), (-1,-1), 20),
+                ('TOPPADDING', (0,0), (-1,-1), 0),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+                ('TOPPADDING', (0,0), (-1,0), 20),
+                ('BOTTOMPADDING', (0,-1), (-1,-1), 20),
             ]))
             
-            # Keep each entry together on the same page when possible
-            body_elements.append(KeepTogether(entry_table))
+            # Avoid KeepTogether since a very long post will exceed 1 page and fail
+            body_elements.append(entry_table)
             body_elements.append(Spacer(1, 20))
             
         # Build the document
