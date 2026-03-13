@@ -109,16 +109,21 @@ def replace_emojis(text):
 def format_message(text):
     if not text:
         return ""
-    # Simple escape for < and > to prevent HTML injection but allow my emoji <img> tags later
-    escaped = text.replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
     
-    # Wrap English/Latin text in a span to prevent Bidi word shifting in wkhtmltopdf
-    # We match chunks of basic latin characters, numbers, and common punctuation
+    # 1. Escape < and > using private chars so they aren't captured by the English regex
+    escaped = text.replace("<", "\x01").replace(">", "\x02")
+    
+    # 2. Wrap English/Latin text in a span to prevent Bidi word shifting in wkhtmltopdf
+    # We match chunks of basic latin characters, numbers, and common punctuation.
+    # Using [ \t] instead of \s so we don't accidentally match and wrap newlines.
     escaped = re.sub(
-        r'([a-zA-Z0-9]+(?:[\s.,!\'?-]+[a-zA-Z0-9]+)*)', 
-        r'<span dir="ltr" style="display: inline-block; unicode-bidi: embed; text-align: left;">\1</span>', 
+        r'([a-zA-Z0-9]+(?:[ \t.,!\'?-]+[a-zA-Z0-9]+)*)', 
+        r'<span dir="ltr" style="unicode-bidi: embed;">\1</span>', 
         escaped
     )
+    
+    # 3. Restore HTML entities and convert newlines to <br/>
+    escaped = escaped.replace("\x01", "&lt;").replace("\x02", "&gt;").replace("\n", "<br/>")
     
     return replace_emojis(escaped)
 
