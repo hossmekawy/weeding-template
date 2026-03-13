@@ -317,8 +317,12 @@ def download_pdf():
             fontName='Helvetica',
             fontSize=12,
             textColor=COLOR_TEXT_MAIN,
-            leading=16,
-            spaceAfter=12
+            leading=18,
+            spaceAfter=12,
+            splitLongWords=True,
+            allowWidows=1,
+            allowOrphans=1,
+            wordWrap='RTL',  # Handles Arabic and right-to-left text correctly
         )
         
         def add_footer(canvas, doc):
@@ -368,23 +372,21 @@ def download_pdf():
                 except Exception as e:
                     print(f"Error drawing image: {e}")
 
-            # Put entry inside a decorative table/box
+            # Put entry inside a decorative table/box (allow splitting across pages)
             entry_table = Table(
                 [[entry_parts]], 
                 colWidths=[6 * inch]
             )
             entry_table.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,-1), COLOR_BG_CARD),
-                ('BOX', (0,0), (-1,-1), 1, colors.HexColor("#FFB09C")),  # Salmon-light border
-                ('ROUNDEDCORNERS', [10, 10, 10, 10]), # Requires reportlab 3.5+ usually, but harmless if ignored
+                ('BOX', (0,0), (-1,-1), 1, colors.HexColor("#FFB09C")),
                 ('LEFTPADDING', (0,0), (-1,-1), 20),
                 ('RIGHTPADDING', (0,0), (-1,-1), 20),
                 ('TOPPADDING', (0,0), (-1,-1), 20),
                 ('BOTTOMPADDING', (0,0), (-1,-1), 20),
             ]))
-            
-            # Keep each entry together on the same page when possible
-            body_elements.append(KeepTogether(entry_table))
+            # Do NOT use KeepTogether — long messages must be allowed to split across pages
+            body_elements.append(entry_table)
             body_elements.append(Spacer(1, 20))
             
         # Build the document
