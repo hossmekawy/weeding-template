@@ -9,13 +9,10 @@ from dotenv import load_dotenv
 import smtplib
 from email.message import EmailMessage
 
-from fpdf import FPDF
-try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-    HAS_ARABIC_SUPPORT = True
-except ImportError:
-    HAS_ARABIC_SUPPORT = False
+import pdfkit
+from jinja2 import Template
+
+HAS_ARABIC_SUPPORT = True # pdfkit handles Arabic natively via browser engine
 
 load_dotenv()
 
@@ -72,43 +69,108 @@ def init_db():
 
 init_db()
 
-# Helper for shaping - now used specifically for segments
+# Helper for shaping - No longer strictly needed for pdfkit as it's browser-rendered, 
+# but kept as a passthrough or simple cleaning if needed.
 def reshape_segment(text):
-    if not text or not HAS_ARABIC_SUPPORT:
-        return text
-    try:
-        # Check if text contains Arabic characters
-        if any('\u0600' <= c <= '\u06FF' or '\u0750' <= c <= '\u077F' or '\u08A0' <= c <= '\u08FF' for c in text):
-            reshaped = arabic_reshaper.reshape(text)
-            return get_display(reshaped)
-        return text
-    except:
-        return text
+    return text
 
-class GuestbookPDF(FPDF):
-    def header(self):
-        self.set_font("Amiri", "", 24)
-        self.set_text_color(255, 140, 105) # Salmon
-        self.cell(0, 20, reshape_segment("Kareem & Nouran's Guestbook"), 0, 1, "C")
-        self.ln(10)
+# PDF Template
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Amiri', serif;
+            background-color: #FFFDFB;
+            margin: 0;
+            padding: 40px;
+            color: #4A3B38;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            border-bottom: 2px solid #FF8C69;
+            padding-bottom: 20px;
+        }
+        .header h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 48px;
+            color: #FF8C69;
+            margin: 0;
+        }
+        .message-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(255, 140, 105, 0.1);
+            border-right: 5px solid #FFB09C;
+        }
+        .sender-name {
+            font-weight: bold;
+            font-size: 20px;
+            color: #FF8C69;
+            margin-bottom: 5px;
+        }
+        .date {
+            font-size: 14px;
+            color: #8C7A77;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        .content {
+            font-size: 18px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .guest-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            font-size: 14px;
+            color: #8C7A77;
+        }
+        .qodix {
+            color: #FF8C69;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Kareem & Nouran's Guestbook</h1>
+    </div>
 
-    def footer(self):
-        self.set_y(-15)
-        self.set_font("helvetica", "B", 10)
-        self.set_text_color(140, 122, 119) # Muted
+    {% for row in rows %}
+    <div class="message-card">
+        <div class="sender-name">{{ row.sender_name or 'Anonymous' }}</div>
+        <div class="date">{{ row.created_at }}</div>
+        <div class="content">{{ row.message_text }}</div>
         
-        # Center the footer manually
-        text1 = "Powered by "
-        text2 = "QODIX.ai"
-        w1 = self.get_string_width(text1)
-        w2 = self.get_string_width(text2)
-        total_w = w1 + w2
-        start_x = (self.w - total_w) / 2
-        
-        self.set_x(start_x)
-        self.cell(w1, 10, text1, 0, 0, "L")
-        self.set_text_color(255, 140, 105) # Salmon
-        self.cell(w2, 10, text2, 0, 0, "L")
+        {% if row.image_base64 %}
+        <img src="{{ row.image_base64 }}" class="guest-image">
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="footer">
+        Powered by <span class="qodix">QODIX.ai</span>
+    </div>
+</body>
+</html>
+"""
 
 def authenticate_request(req):
     auth = req.authorization
@@ -306,70 +368,44 @@ def download_pdf():
         rows = c.fetchall()
         conn.close()
 
-        pdf = GuestbookPDF()
-        
-        # Add Fonts
-        base_path = os.path.dirname(__file__)
-        amiri_path = os.path.join(base_path, "Amiri-Regular.ttf")
-        dejavu_path = os.path.join(base_path, "DejaVuSans.ttf")
-        
-        has_amiri = os.path.exists(amiri_path)
-        has_dejavu = os.path.exists(dejavu_path)
-        
-        if has_amiri:
-            pdf.add_font("Amiri", "", amiri_path)
-        if has_dejavu:
-            pdf.add_font("DejaVu", "", dejavu_path)
-            # Use DejaVu as fallback for emojis
-            pdf.set_fallback_fonts(["DejaVu"])
-        
-        pdf.add_page()
-        
-        for row in rows:
-            name = row['sender_name'] or "Anonymous"
-            msg = row['message_text'] or ""
-            date = row['created_at'] or ""
-            
-            # Use Amiri for Arabic segments
-            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 14)
-            pdf.set_text_color(74, 59, 56) # Main text color
-            pdf.multi_cell(0, 8, reshape_segment(name), align="R")
-            
-            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 10)
-            pdf.set_text_color(140, 122, 119) # Muted text
-            pdf.multi_cell(0, 6, reshape_segment(date), align="R")
-            
-            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 12)
-            pdf.set_text_color(74, 59, 56)
-            # multi_cell with align="R" and reshaped text provides perfect Arabic support
-            # fpdf2 fallback fonts handle the emojis in between
-            pdf.multi_cell(0, 8, reshape_segment(msg.replace("<br/>", "\n")), align="R")
-            
-            # --- Image Support ---
-            if row['image_base64'] and "," in row['image_base64']:
-                try:
-                    import base64
-                    from io import BytesIO
-                    img_bytes = base64.b64decode(row['image_base64'].split(",")[1])
-                    img_io = BytesIO(img_bytes)
-                    # Limit width to 100mm, align center
-                    pdf.ln(5)
-                    pdf.image(img_io, x=pdf.w/2 - 50, w=100)
-                    pdf.ln(5)
-                except Exception as e:
-                    print(f"Error embedding image: {e}")
-            
-            # --- Separator ---
-            pdf.ln(5)
-            # Draw line
-            curr_y = pdf.get_y()
-            pdf.set_draw_color(255, 176, 156) # Light salmon
-            pdf.line(pdf.l_margin, curr_y, pdf.w - pdf.r_margin, curr_y)
-            pdf.ln(10)
+        # Render HTML template
+        template = Template(HTML_TEMPLATE)
+        html_content = template.render(rows=rows)
 
-        # Output to bytes
-        pdf_bytes = pdf.output()
+        # PDF options
+        options = {
+            'page-size': 'Letter',
+            'encoding': "UTF-8",
+            'margin-top': '0.75in',
+            'margin-bottom': '0.75in',
+            'margin-left': '0.75in',
+            'margin-right': '0.75in',
+            'quiet': '',
+            'enable-local-file-access': None,
+            'no-outline': None
+        }
+
+        # Config for PythonAnywhere (common paths)
+        config = None
+        wkhtml_paths = [
+            r'C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe',
+            '/usr/bin/wkhtmltopdf',
+            '/usr/local/bin/wkhtmltopdf'
+        ]
         
+        for path in wkhtml_paths:
+            if os.path.exists(path):
+                config = pdfkit.configuration(wkhtmltopdf=path)
+                break
+
+        # Generate PDF
+        try:
+            pdf_bytes = pdfkit.from_string(html_content, False, options=options, configuration=config)
+        except Exception as e:
+            # Fallback if binary is not found in standard paths
+            print(f"Primary pdfkit attempt failed: {e}. Trying default configuration.")
+            pdf_bytes = pdfkit.from_string(html_content, False, options=options)
+
         response = make_response(pdf_bytes)
         response.headers['Content-Type'] = 'application/pdf'
         response.headers['Content-Disposition'] = 'attachment; filename=guestbook.pdf'
