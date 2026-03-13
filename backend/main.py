@@ -11,8 +11,10 @@ from email.message import EmailMessage
 
 import pdfkit
 from jinja2 import Template
+import emoji
+import re
 
-HAS_ARABIC_SUPPORT = True # pdfkit handles Arabic natively via browser engine
+HAS_ARABIC_SUPPORT = True 
 
 load_dotenv()
 
@@ -69,10 +71,47 @@ def init_db():
 
 init_db()
 
-# Helper for shaping - No longer strictly needed for pdfkit as it's browser-rendered, 
-# but kept as a passthrough or simple cleaning if needed.
-def reshape_segment(text):
-    return text
+# Helper to convert emojis to Twemoji images
+def replace_emojis(text):
+    if not text:
+        return text
+    
+    # Get all emojis with their positions
+    emoji_data = emoji.emoji_list(text)
+    if not emoji_data:
+        return text
+    
+    # Sort backwards to replace without index shifts
+    emoji_data.sort(key=lambda x: x['match_start'], reverse=True)
+    
+    new_text = list(text)
+    for emot in emoji_data:
+        char = emot['emoji']
+        # Convert emoji char to hex codepoints (e.g. ❤️ -> 2764)
+        # Twemoji uses lowercase hex
+        codepoints = []
+        for c in char:
+            cp = hex(ord(c))[2:]
+            # Remove VS16 (fe0f) as Twemoji doesn't always use it in filenames
+            if cp != "fe0f":
+                codepoints.append(cp)
+        
+        # Twemoji uses - separator for combined emojis
+        codepoint_str = "-".join(codepoints)
+        
+        # Replace emoji with img tag
+        img_tag = f'<img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/72x72/{codepoint_str}.png" class="emoji">'
+        new_text[emot['match_start']:emot['match_end']] = list(img_tag)
+        
+    return "".join(new_text)
+
+# Also need to escape HTML before replacing emojis to prevent broken tags
+def format_message(text):
+    if not text:
+        return ""
+    # Simple escape for < and > to prevent HTML injection but allow my emoji <img> tags later
+    escaped = text.replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
+    return replace_emojis(escaped)
 
 # PDF Template
 HTML_TEMPLATE = """
@@ -80,67 +119,93 @@ HTML_TEMPLATE = """
 <html dir="rtl" lang="ar">
 <head>
     <meta charset="UTF-8">
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
     <style>
+        @font-face {
+            font-family: 'AmiriLocal';
+            src: url('{{ amiri_path }}') format('truetype');
+            font-weight: normal;
+        }
         body {
-            font-family: 'Amiri', serif;
+            font-family: 'AmiriLocal', 'Amiri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #FFFDFB;
             margin: 0;
-            padding: 40px;
+            padding: 20px;
             color: #4A3B38;
+            direction: rtl;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
         }
         .header {
             text-align: center;
-            margin-bottom: 50px;
-            border-bottom: 2px solid #FF8C69;
+            margin-bottom: 40px;
+            border-bottom: 4px solid #FF8C69;
             padding-bottom: 20px;
         }
         .header h1 {
-            font-family: 'Dancing Script', cursive;
             font-size: 48px;
             color: #FF8C69;
             margin: 0;
+            font-weight: bold;
         }
         .message-card {
             background: white;
-            border-radius: 12px;
-            padding: 25px;
+            border-radius: 20px;
+            padding: 30px;
             margin-bottom: 30px;
-            box-shadow: 0 4px 15px rgba(255, 140, 105, 0.1);
-            border-right: 5px solid #FFB09C;
+            box-shadow: 0 8px 25px rgba(255, 140, 105, 0.15);
+            border-right: 8px solid #FF8C69;
+            page-break-inside: avoid;
+            position: relative;
+            overflow: hidden;
+        }
+        .sender-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #F0E0DC;
+            padding-bottom: 10px;
         }
         .sender-name {
             font-weight: bold;
-            font-size: 20px;
+            font-size: 28px;
             color: #FF8C69;
-            margin-bottom: 5px;
         }
         .date {
-            font-size: 14px;
+            font-size: 16px;
             color: #8C7A77;
-            margin-bottom: 15px;
-            font-style: italic;
         }
         .content {
-            font-size: 18px;
-            line-height: 1.6;
-            white-space: pre-wrap;
+            font-size: 22px;
+            line-height: 1.8;
+            color: #4A3B38;
+            text-align: right;
             word-wrap: break-word;
         }
+        .emoji {
+            height: 24px;
+            width: 24px;
+            vertical-align: middle;
+            margin: 0 2px;
+        }
         .guest-image {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            margin-top: 20px;
+            width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            border-radius: 12px;
+            margin-top: 25px;
             display: block;
-            margin-left: auto;
-            margin-right: auto;
+            border: 1px solid #F0E0DC;
         }
         .footer {
             text-align: center;
-            margin-top: 50px;
-            font-size: 14px;
+            margin-top: 60px;
+            font-size: 18px;
             color: #8C7A77;
+            padding: 20px;
         }
         .qodix {
             color: #FF8C69;
@@ -149,24 +214,31 @@ HTML_TEMPLATE = """
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>Kareem & Nouran's Guestbook</h1>
-    </div>
+    <div class="container">
+        <div class="header">
+            <h1>كريم ونوران - Guestbook</h1>
+        </div>
 
-    {% for row in rows %}
-    <div class="message-card">
-        <div class="sender-name">{{ row.sender_name or 'Anonymous' }}</div>
-        <div class="date">{{ row.created_at }}</div>
-        <div class="content">{{ row.message_text }}</div>
-        
-        {% if row.image_base64 %}
-        <img src="{{ row.image_base64 }}" class="guest-image">
-        {% endif %}
-    </div>
-    {% endfor %}
+        {% for row in rows %}
+        <div class="message-card">
+            <div class="sender-info">
+                <span class="sender-name">{{ row.sender_name or 'Anonymous' }}</span>
+                <span class="date">{{ row.created_at }}</span>
+            </div>
+            
+            <div class="content">
+                {{ row.formatted_msg | safe }}
+            </div>
+            
+            {% if row.image_base64 %}
+            <img src="{{ row.image_base64 }}" class="guest-image">
+            {% endif %}
+        </div>
+        {% endfor %}
 
-    <div class="footer">
-        Powered by <span class="qodix">QODIX.ai</span>
+        <div class="footer">
+            Powered by <span class="qodix">QODIX.ai</span>
+        </div>
     </div>
 </body>
 </html>
@@ -368,9 +440,24 @@ def download_pdf():
         rows = c.fetchall()
         conn.close()
 
+        # Prepare paths for fonts
+        base_path = os.path.dirname(os.path.abspath(__file__))
+        amiri_path = os.path.join(base_path, "Amiri-Regular.ttf")
+        amiri_url = "file:///" + amiri_path.replace("\\", "/")
+
+        # Format messages with emoji support
+        processed_rows = []
+        for row in rows:
+            row_dict = dict(row)
+            row_dict['formatted_msg'] = format_message(row['message_text'])
+            processed_rows.append(row_dict)
+
         # Render HTML template
         template = Template(HTML_TEMPLATE)
-        html_content = template.render(rows=rows)
+        html_content = template.render(
+            rows=processed_rows, 
+            amiri_path=amiri_url
+        )
 
         # PDF options
         options = {
