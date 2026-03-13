@@ -9,16 +9,7 @@ from dotenv import load_dotenv
 import smtplib
 from email.message import EmailMessage
 
-from reportlab.lib.pagesizes import letter
-from reportlab.pdfgen import canvas as pdf_canvas
-from reportlab.lib.utils import ImageReader
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RLImage, Table, TableStyle, KeepTogether
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
-from reportlab.lib.units import inch
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-
+from fpdf import FPDF
 try:
     import arabic_reshaper
     from bidi.algorithm import get_display
@@ -81,61 +72,43 @@ def init_db():
 
 init_db()
 
-def get_font_paths():
-    fonts = {
-        "Amiri": ("Amiri-Regular.ttf", "https://github.com/google/fonts/raw/main/ofl/amiri/Amiri-Regular.ttf"),
-        "DejaVu": ("DejaVuSans.ttf", "https://github.com/mrbobbytables/unifi-api-browser/raw/master/lib/fonts/DejaVuSans.ttf")
-    }
-    paths = {}
-    for name, (fname, url) in fonts.items():
-        local_path = os.path.join(os.path.dirname(__file__), fname)
-        if not os.path.exists(local_path):
-            print(f"Font {fname} missing. Attempting to download...")
-            try:
-                import urllib.request
-                urllib.request.urlretrieve(url, local_path)
-            except Exception as e:
-                print(f"Failed to download {fname}: {e}")
-                continue
-        paths[name] = local_path
-    return paths
-
-FONT_PATHS = get_font_paths()
-if "Amiri" in FONT_PATHS:
-    pdfmetrics.registerFont(TTFont('Amiri', FONT_PATHS["Amiri"]))
-if "DejaVu" in FONT_PATHS:
-    pdfmetrics.registerFont(TTFont('DejaVu', FONT_PATHS["DejaVu"]))
-
-# Use DejaVu as default as it has better symbol/emoji support
-DEFAULT_FONT = 'DejaVu' if "DejaVu" in FONT_PATHS else 'Helvetica'
-ARABIC_FONT = 'Amiri' if "Amiri" in FONT_PATHS else DEFAULT_FONT
-
-def reshape_text(text):
+# Helper for shaping - now used specifically for segments
+def reshape_segment(text):
     if not text or not HAS_ARABIC_SUPPORT:
         return text
-    
     try:
-        # Split by tags to avoid reshaping them
-        import re
-        parts = re.split(r'(<br/>|<[^>]+>)', text)
-        reshaped_parts = []
-        for part in parts:
-            if part.startswith('<'):
-                reshaped_parts.append(part)
-            else:
-                # Reshape Arabic but keep English/Symbols as is if possible
-                # arabic_reshaper handles mixed text okayish
-                reshaped = arabic_reshaper.reshape(part)
-                # get_display is necessary for correct RTL visual order in ReportLab
-                # but it can flip English words too. 
-                # For long paragraphs, this is the most reliable way for ReportLab.
-                bidi_text = get_display(reshaped)
-                reshaped_parts.append(bidi_text)
-        
-        return "".join(reshaped_parts)
-    except Exception as e:
-        print(f"Error shaping text: {e}")
+        # Check if text contains Arabic characters
+        if any('\u0600' <= c <= '\u06FF' or '\u0750' <= c <= '\u077F' or '\u08A0' <= c <= '\u08FF' for c in text):
+            reshaped = arabic_reshaper.reshape(text)
+            return get_display(reshaped)
         return text
+    except:
+        return text
+
+class GuestbookPDF(FPDF):
+    def header(self):
+        self.set_font("Amiri", "", 24)
+        self.set_text_color(255, 140, 105) # Salmon
+        self.cell(0, 20, reshape_segment("Kareem & Nouran's Guestbook"), 0, 1, "C")
+        self.ln(10)
+
+    def footer(self):
+        self.set_y(-15)
+        self.set_font("helvetica", "B", 10)
+        self.set_text_color(140, 122, 119) # Muted
+        
+        # Center the footer manually
+        text1 = "Powered by "
+        text2 = "QODIX.ai"
+        w1 = self.get_string_width(text1)
+        w2 = self.get_string_width(text2)
+        total_w = w1 + w2
+        start_x = (self.w - total_w) / 2
+        
+        self.set_x(start_x)
+        self.cell(w1, 10, text1, 0, 0, "L")
+        self.set_text_color(255, 140, 105) # Salmon
+        self.cell(w2, 10, text2, 0, 0, "L")
 
 def authenticate_request(req):
     auth = req.authorization
@@ -333,135 +306,77 @@ def download_pdf():
         rows = c.fetchall()
         conn.close()
 
-        buffer = BytesIO()
-        doc = SimpleDocTemplate(
-            buffer, 
-            pagesize=letter,
-            rightMargin=inch, 
-            leftMargin=inch, 
-            topMargin=inch, 
-            bottomMargin=inch
-        )
+        pdf = GuestbookPDF()
         
-        # Define brand colors to match UI
-        COLOR_SALMON = colors.HexColor("#FF8C69")
-        COLOR_TEXT_MAIN = colors.HexColor("#4A3B38")
-        COLOR_TEXT_MUTED = colors.HexColor("#8C7A77")
-        COLOR_BG_CARD = colors.HexColor("#FFFDFB")
-
-        styles = getSampleStyleSheet()
+        # Add Fonts
+        base_path = os.path.dirname(__file__)
+        amiri_path = os.path.join(base_path, "Amiri-Regular.ttf")
+        dejavu_path = os.path.join(base_path, "DejaVuSans.ttf")
         
-        title_style = ParagraphStyle(
-            name='TitleStyle',
-            parent=styles['Heading1'],
-            fontName=DEFAULT_FONT + '-Bold' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
-            fontSize=24,
-            textColor=COLOR_SALMON,
-            alignment=1, # Center
-            spaceAfter=30
-        )
+        has_amiri = os.path.exists(amiri_path)
+        has_dejavu = os.path.exists(dejavu_path)
         
-        name_style = ParagraphStyle(
-            name='NameStyle',
-            fontName=DEFAULT_FONT + '-Bold' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
-            fontSize=14,
-            textColor=COLOR_TEXT_MAIN,
-            spaceAfter=4
-        )
+        if has_amiri:
+            pdf.add_font("Amiri", "", amiri_path)
+        if has_dejavu:
+            pdf.add_font("DejaVu", "", dejavu_path)
+            # Use DejaVu as fallback for emojis
+            pdf.set_fallback_fonts(["DejaVu"])
         
-        date_style = ParagraphStyle(
-            name='DateStyle',
-            fontName=DEFAULT_FONT + '-Oblique' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
-            fontSize=10,
-            textColor=COLOR_TEXT_MUTED,
-            spaceAfter=12
-        )
-        
-        msg_style = ParagraphStyle(
-            name='MsgStyle',
-            fontName=DEFAULT_FONT,
-            fontSize=12,
-            textColor=COLOR_TEXT_MAIN,
-            leading=18,
-            spaceAfter=12,
-            splitLongWords=True,
-            allowWidows=1,
-            allowOrphans=1,
-            # If using get_display, we should NOT use wordWrap='RTL' 
-            # as it might double-reverse or cause mixed text issues.
-            # We treat the string as a visual LTR string.
-            alignment=2, # Right alignment
-        )
-        
-        def add_footer(canvas, doc):
-            canvas.saveState()
-            canvas.setFont('Helvetica-Bold', 10)
-            page_width = letter[0]
-            # Draw gray text
-            canvas.setFillColor(colors.HexColor("#8C7A77"))
-            canvas.drawRightString(page_width / 2.0 + 10, 0.5 * inch, "Powered by ")
-            # Draw QODIX orange/yellow logo
-            canvas.setFillColor(colors.HexColor("#FF8C69"))
-            canvas.drawString(page_width / 2.0 + 10, 0.5 * inch, "QODIX.ai")
-            canvas.restoreState()
-
-        body_elements = []
-        body_elements.append(Paragraph("Kareem & Nouran's Guestbook", title_style))
+        pdf.add_page()
         
         for row in rows:
-            entry_parts = []
+            name = row['sender_name'] or "Anonymous"
+            msg = row['message_text'] or ""
+            date = row['created_at'] or ""
             
-            # Formatted text parsing
-            safe_name = reshape_text(row['sender_name'].replace("<", "&lt;").replace(">", "&gt;")) if row['sender_name'] else "Anonymous"
-            safe_msg = reshape_text(row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")) if row['message_text'] else ""
+            # Use Amiri for Arabic segments
+            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 14)
+            pdf.set_text_color(74, 59, 56) # Main text color
+            pdf.multi_cell(0, 8, reshape_segment(name), align="R")
             
-            # Add elements directly instead of using a Table wrapper to allow splitting across pages
-            body_elements.append(Paragraph(safe_name, name_style))
-            body_elements.append(Paragraph(row['created_at'], date_style))
+            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 10)
+            pdf.set_text_color(140, 122, 119) # Muted text
+            pdf.multi_cell(0, 6, reshape_segment(date), align="R")
             
-            if safe_msg:
-                try:
-                    body_elements.append(Paragraph(safe_msg, msg_style))
-                except Exception as e:
-                    print(f"Error rendering paragraph: {e}")
-                    # Fallback if specific formatting fails
-                    body_elements.append(Paragraph("Error rendering message content", msg_style))
-
-            # Image processing
+            pdf.set_font("Amiri" if has_amiri else "helvetica", "", 12)
+            pdf.set_text_color(74, 59, 56)
+            # multi_cell with align="R" and reshaped text provides perfect Arabic support
+            # fpdf2 fallback fonts handle the emojis in between
+            pdf.multi_cell(0, 8, reshape_segment(msg.replace("<br/>", "\n")), align="R")
+            
+            # --- Image Support ---
             if row['image_base64'] and "," in row['image_base64']:
                 try:
-                    img_data = base64.b64decode(row['image_base64'].split(",")[1])
-                    img_io = BytesIO(img_data)
-                    # Create a scalable platypus Image
-                    img = RLImage(img_io)
-                    # Limit width to 4 inches, maintain aspect ratio
-                    max_width = 4 * inch
-                    if img.drawWidth > max_width:
-                        scaling = max_width / img.drawWidth
-                        img.drawWidth = max_width
-                        img.drawHeight = img.drawHeight * scaling
-                    
-                    body_elements.append(Spacer(1, 10))
-                    body_elements.append(img)
+                    import base64
+                    from io import BytesIO
+                    img_bytes = base64.b64decode(row['image_base64'].split(",")[1])
+                    img_io = BytesIO(img_bytes)
+                    # Limit width to 100mm, align center
+                    pdf.ln(5)
+                    pdf.image(img_io, x=pdf.w/2 - 50, w=100)
+                    pdf.ln(5)
                 except Exception as e:
-                    print(f"Error drawing image: {e}")
-
-            # Separator line
-            from reportlab.platypus import HRFlowable
-            body_elements.append(Spacer(1, 15))
-            body_elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#FFB09C"), spaceBefore=5, spaceAfter=5))
-            body_elements.append(Spacer(1, 15))
+                    print(f"Error embedding image: {e}")
             
-        # Build the document
-        doc.build(body_elements, onFirstPage=add_footer, onLaterPages=add_footer)
-        buffer.seek(0)
+            # --- Separator ---
+            pdf.ln(5)
+            # Draw line
+            curr_y = pdf.get_y()
+            pdf.set_draw_color(255, 176, 156) # Light salmon
+            pdf.line(pdf.l_margin, curr_y, pdf.w - pdf.r_margin, curr_y)
+            pdf.ln(10)
+
+        # Output to bytes
+        pdf_bytes = pdf.output()
         
-        response = make_response(buffer.getvalue())
+        response = make_response(pdf_bytes)
         response.headers['Content-Type'] = 'application/pdf'
-        response.headers['Content-Disposition'] = 'attachment; filename=Kareem_Nouran_Guestbook.pdf'
+        response.headers['Content-Disposition'] = 'attachment; filename=guestbook.pdf'
         return response
-        
+
     except Exception as e:
+        print(f"PDF creation failed: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({"status": "error", "detail": str(e)}), 500
