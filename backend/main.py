@@ -81,37 +81,58 @@ def init_db():
 
 init_db()
 
-def get_font_path():
-    font_name = "Amiri-Regular.ttf"
-    local_path = os.path.join(os.path.dirname(__file__), font_name)
-    if os.path.exists(local_path):
-        return local_path
-    
-    # Try to download if missing
-    print(f"Font {font_name} missing. Attempting to download...")
-    try:
-        import urllib.request
-        url = "https://github.com/google/fonts/raw/main/ofl/amiri/Amiri-Regular.ttf"
-        urllib.request.urlretrieve(url, local_path)
-        return local_path
-    except Exception as e:
-        print(f"Failed to download font: {e}")
-        return None
+def get_font_paths():
+    fonts = {
+        "Amiri": ("Amiri-Regular.ttf", "https://github.com/google/fonts/raw/main/ofl/amiri/Amiri-Regular.ttf"),
+        "DejaVu": ("DejaVuSans.ttf", "https://github.com/mrbobbytables/unifi-api-browser/raw/master/lib/fonts/DejaVuSans.ttf")
+    }
+    paths = {}
+    for name, (fname, url) in fonts.items():
+        local_path = os.path.join(os.path.dirname(__file__), fname)
+        if not os.path.exists(local_path):
+            print(f"Font {fname} missing. Attempting to download...")
+            try:
+                import urllib.request
+                urllib.request.urlretrieve(url, local_path)
+            except Exception as e:
+                print(f"Failed to download {fname}: {e}")
+                continue
+        paths[name] = local_path
+    return paths
 
-FONT_PATH = get_font_path()
-if FONT_PATH:
-    pdfmetrics.registerFont(TTFont('Amiri', FONT_PATH))
-    DEFAULT_FONT = 'Amiri'
-else:
-    DEFAULT_FONT = 'Helvetica'
+FONT_PATHS = get_font_paths()
+if "Amiri" in FONT_PATHS:
+    pdfmetrics.registerFont(TTFont('Amiri', FONT_PATHS["Amiri"]))
+if "DejaVu" in FONT_PATHS:
+    pdfmetrics.registerFont(TTFont('DejaVu', FONT_PATHS["DejaVu"]))
+
+# Use DejaVu as default as it has better symbol/emoji support
+DEFAULT_FONT = 'DejaVu' if "DejaVu" in FONT_PATHS else 'Helvetica'
+ARABIC_FONT = 'Amiri' if "Amiri" in FONT_PATHS else DEFAULT_FONT
 
 def reshape_text(text):
     if not text or not HAS_ARABIC_SUPPORT:
         return text
+    
     try:
-        reshaped_text = arabic_reshaper.reshape(text)
-        bidi_text = get_display(reshaped_text)
-        return bidi_text
+        # Split by tags to avoid reshaping them
+        import re
+        parts = re.split(r'(<br/>|<[^>]+>)', text)
+        reshaped_parts = []
+        for part in parts:
+            if part.startswith('<'):
+                reshaped_parts.append(part)
+            else:
+                # Reshape Arabic but keep English/Symbols as is if possible
+                # arabic_reshaper handles mixed text okayish
+                reshaped = arabic_reshaper.reshape(part)
+                # get_display is necessary for correct RTL visual order in ReportLab
+                # but it can flip English words too. 
+                # For long paragraphs, this is the most reliable way for ReportLab.
+                bidi_text = get_display(reshaped)
+                reshaped_parts.append(bidi_text)
+        
+        return "".join(reshaped_parts)
     except Exception as e:
         print(f"Error shaping text: {e}")
         return text
@@ -366,7 +387,10 @@ def download_pdf():
             splitLongWords=True,
             allowWidows=1,
             allowOrphans=1,
-            wordWrap='RTL',  # Handles Arabic and right-to-left text correctly
+            # If using get_display, we should NOT use wordWrap='RTL' 
+            # as it might double-reverse or cause mixed text issues.
+            # We treat the string as a visual LTR string.
+            alignment=2, # Right alignment
         )
         
         def add_footer(canvas, doc):
