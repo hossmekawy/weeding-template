@@ -111,6 +111,15 @@ def format_message(text):
         return ""
     # Simple escape for < and > to prevent HTML injection but allow my emoji <img> tags later
     escaped = text.replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
+    
+    # Wrap English/Latin text in a span to prevent Bidi word shifting in wkhtmltopdf
+    # We match chunks of basic latin characters, numbers, and common punctuation
+    escaped = re.sub(
+        r'([a-zA-Z0-9]+(?:[\s.,!\'?-]+[a-zA-Z0-9]+)*)', 
+        r'<span dir="ltr" style="display: inline-block; unicode-bidi: embed; text-align: left;">\1</span>', 
+        escaped
+    )
+    
     return replace_emojis(escaped)
 
 # PDF Template
@@ -127,83 +136,69 @@ HTML_TEMPLATE = """
         }
         body {
             font-family: 'AmiriLocal', 'Amiri', serif;
-            background-color: #FFFDFB;
+            background-color: #FDFBF7;
             margin: 0;
-            padding: 50px;
-            color: #4A3B38;
+            padding: 40px;
+            color: #333333;
             -webkit-print-color-adjust: exact;
         }
         .container {
             width: 100%;
-            max-width: 750px;
+            max-width: 800px;
             margin: 0 auto;
         }
         .header {
             text-align: center;
-            margin-bottom: 60px;
-            position: relative;
+            margin-bottom: 70px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid #EAE0D5;
         }
         .header h1 {
-            font-size: 54px;
-            color: #FF8C69;
+            font-size: 56px;
+            color: #C49A6C;
             margin: 0;
             font-weight: normal;
-            letter-spacing: 2px;
         }
-        .header::after {
-            content: '';
-            display: block;
-            width: 80px;
-            height: 3px;
-            background: #FF8C69;
-            margin: 20px auto;
-            border-radius: 2px;
+        .header p {
+            font-size: 20px;
+            color: #8C8C8C;
+            margin-top: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
         }
         .message-card {
-            background: white;
-            border-radius: 2px;
-            padding: 40px;
-            margin-bottom: 50px;
-            border: 1px solid #F0E0DC;
+            background: #FFFFFF;
+            border-radius: 8px;
+            padding: 50px;
+            margin-bottom: 60px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            border: 1px solid #F2ECE4;
             page-break-inside: avoid;
             text-align: center;
             position: relative;
         }
-        .message-card::before {
-            content: '“';
-            position: absolute;
-            top: 10px;
-            right: 20px;
-            font-size: 60px;
-            color: #FF8C69;
-            opacity: 0.2;
-            font-family: serif;
-        }
         .sender-name {
             font-weight: bold;
-            font-size: 32px;
-            color: #FF8C69;
-            margin-bottom: 10px;
+            font-size: 28px;
+            color: #C49A6C;
+            margin-bottom: 5px;
             display: block;
         }
         .date {
-            font-size: 14px;
-            color: #8C7A77;
+            font-size: 13px;
+            color: #AAAAAA;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 30px;
+            letter-spacing: 1.5px;
+            margin-bottom: 35px;
             display: block;
         }
         .content {
-            font-size: 24px;
-            line-height: 1.8;
-            color: #4A3B38;
-            /* CRITICAL FIX FOR WORD SHIFTING */
-            unicode-bidi: plaintext;
-            text-align: center;
+            font-size: 26px;
+            line-height: 2.2;
+            color: #444444;
             direction: rtl; 
             margin: 0 auto;
-            max-width: 90%;
+            max-width: 95%;
             word-wrap: break-word;
         }
         .emoji {
@@ -212,27 +207,34 @@ HTML_TEMPLATE = """
             vertical-align: -0.2em;
             margin: 0 3px;
         }
+        .gallery-wrap {
+            margin-top: 40px;
+            padding: 15px;
+            background: #FFFFFF;
+            border: 1px solid #EAE0D5;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: inline-block;
+            border-radius: 4px;
+        }
         .guest-image {
-            width: 100%;
-            max-height: 550px;
+            max-width: 100%;
+            max-height: 500px;
             object-fit: contain;
-            margin-top: 35px;
             display: block;
-            border: 1px solid #F0E0DC;
-            padding: 5px;
-            background: #FAFAFA;
         }
         .footer {
             text-align: center;
-            margin-top: 80px;
-            font-size: 16px;
-            color: #8C7A77;
-            letter-spacing: 1px;
+            margin-top: 100px;
+            padding-top: 40px;
+            border-top: 1px solid #EAE0D5;
+            font-size: 15px;
+            color: #A0A0A0;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
         }
         .qodix {
-            color: #FF8C69;
+            color: #C49A6C;
             font-weight: bold;
-            text-decoration: none;
         }
     </style>
 </head>
@@ -240,25 +242,28 @@ HTML_TEMPLATE = """
     <div class="container">
         <div class="header">
             <h1>كريم ونوران</h1>
+            <p>Engagement Guestbook</p>
         </div>
 
         {% for row in rows %}
         <div class="message-card">
             <span class="sender-name">{{ row.sender_name or 'Anonymous' }}</span>
-            <span class="date">{{ row.created_at }}</span>
+            <span class="date">{{ row.created_at[:10] }}</span>
             
             <div class="content">
                 {{ row.formatted_msg | safe }}
             </div>
             
             {% if row.image_base64 %}
-            <img src="{{ row.image_base64 }}" class="guest-image">
+            <div class="gallery-wrap">
+                <img src="{{ row.image_base64 }}" class="guest-image">
+            </div>
             {% endif %}
         </div>
         {% endfor %}
 
         <div class="footer">
-            With love, generated by <span class="qodix">QODIX.ai</span>
+            Beautifully captured by <span class="qodix">QODIX.ai</span>
         </div>
     </div>
 </body>
