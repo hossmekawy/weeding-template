@@ -116,7 +116,7 @@ def format_message(text):
 # PDF Template
 HTML_TEMPLATE = """
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html lang="ar">
 <head>
     <meta charset="UTF-8">
     <style>
@@ -126,105 +126,126 @@ HTML_TEMPLATE = """
             font-weight: normal;
         }
         body {
-            font-family: 'AmiriLocal', 'Amiri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'AmiriLocal', 'Amiri', serif;
             background-color: #FFFDFB;
             margin: 0;
-            padding: 20px;
+            padding: 50px;
             color: #4A3B38;
-            direction: rtl;
+            -webkit-print-color-adjust: exact;
         }
         .container {
             width: 100%;
-            max-width: 800px;
+            max-width: 750px;
             margin: 0 auto;
         }
         .header {
             text-align: center;
-            margin-bottom: 40px;
-            border-bottom: 4px solid #FF8C69;
-            padding-bottom: 20px;
+            margin-bottom: 60px;
+            position: relative;
         }
         .header h1 {
-            font-size: 48px;
+            font-size: 54px;
             color: #FF8C69;
             margin: 0;
-            font-weight: bold;
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+        .header::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 3px;
+            background: #FF8C69;
+            margin: 20px auto;
+            border-radius: 2px;
         }
         .message-card {
             background: white;
-            border-radius: 20px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 8px 25px rgba(255, 140, 105, 0.15);
-            border-right: 8px solid #FF8C69;
+            border-radius: 2px;
+            padding: 40px;
+            margin-bottom: 50px;
+            border: 1px solid #F0E0DC;
             page-break-inside: avoid;
+            text-align: center;
             position: relative;
-            overflow: hidden;
         }
-        .sender-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            border-bottom: 1px solid #F0E0DC;
-            padding-bottom: 10px;
+        .message-card::before {
+            content: '“';
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 60px;
+            color: #FF8C69;
+            opacity: 0.2;
+            font-family: serif;
         }
         .sender-name {
             font-weight: bold;
-            font-size: 28px;
+            font-size: 32px;
             color: #FF8C69;
+            margin-bottom: 10px;
+            display: block;
         }
         .date {
-            font-size: 16px;
+            font-size: 14px;
             color: #8C7A77;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+            display: block;
         }
         .content {
-            font-size: 22px;
+            font-size: 24px;
             line-height: 1.8;
             color: #4A3B38;
-            text-align: right;
+            /* CRITICAL FIX FOR WORD SHIFTING */
+            unicode-bidi: plaintext;
+            text-align: center;
+            direction: rtl; 
+            margin: 0 auto;
+            max-width: 90%;
             word-wrap: break-word;
         }
         .emoji {
-            height: 24px;
-            width: 24px;
-            vertical-align: middle;
-            margin: 0 2px;
+            height: 1.2em;
+            width: 1.2em;
+            vertical-align: -0.2em;
+            margin: 0 3px;
         }
         .guest-image {
             width: 100%;
-            max-height: 500px;
+            max-height: 550px;
             object-fit: contain;
-            border-radius: 12px;
-            margin-top: 25px;
+            margin-top: 35px;
             display: block;
             border: 1px solid #F0E0DC;
+            padding: 5px;
+            background: #FAFAFA;
         }
         .footer {
             text-align: center;
-            margin-top: 60px;
-            font-size: 18px;
+            margin-top: 80px;
+            font-size: 16px;
             color: #8C7A77;
-            padding: 20px;
+            letter-spacing: 1px;
         }
         .qodix {
             color: #FF8C69;
             font-weight: bold;
+            text-decoration: none;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>كريم ونوران - Guestbook</h1>
+            <h1>كريم ونوران</h1>
         </div>
 
         {% for row in rows %}
         <div class="message-card">
-            <div class="sender-info">
-                <span class="sender-name">{{ row.sender_name or 'Anonymous' }}</span>
-                <span class="date">{{ row.created_at }}</span>
-            </div>
+            <span class="sender-name">{{ row.sender_name or 'Anonymous' }}</span>
+            <span class="date">{{ row.created_at }}</span>
             
             <div class="content">
                 {{ row.formatted_msg | safe }}
@@ -237,7 +258,7 @@ HTML_TEMPLATE = """
         {% endfor %}
 
         <div class="footer">
-            Powered by <span class="qodix">QODIX.ai</span>
+            With love, generated by <span class="qodix">QODIX.ai</span>
         </div>
     </div>
 </body>
