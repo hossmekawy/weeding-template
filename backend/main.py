@@ -347,11 +347,17 @@ def download_pdf():
             safe_name = row['sender_name'].replace("<", "&lt;").replace(">", "&gt;") if row['sender_name'] else "Anonymous"
             safe_msg = row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>") if row['message_text'] else ""
             
-            entry_parts.append(Paragraph(safe_name, name_style))
-            entry_parts.append(Paragraph(row['created_at'], date_style))
+            # Add elements directly instead of using a Table wrapper to allow splitting across pages
+            body_elements.append(Paragraph(safe_name, name_style))
+            body_elements.append(Paragraph(row['created_at'], date_style))
             
             if safe_msg:
-                entry_parts.append(Paragraph(safe_msg, msg_style))
+                try:
+                    body_elements.append(Paragraph(safe_msg, msg_style))
+                except Exception as e:
+                    print(f"Error rendering paragraph: {e}")
+                    # Fallback if specific formatting fails
+                    body_elements.append(Paragraph("Error rendering message content", msg_style))
 
             # Image processing
             if row['image_base64'] and "," in row['image_base64']:
@@ -367,27 +373,16 @@ def download_pdf():
                         img.drawWidth = max_width
                         img.drawHeight = img.drawHeight * scaling
                     
-                    entry_parts.append(Spacer(1, 10))
-                    entry_parts.append(img)
+                    body_elements.append(Spacer(1, 10))
+                    body_elements.append(img)
                 except Exception as e:
                     print(f"Error drawing image: {e}")
 
-            # Put entry inside a decorative table/box (allow splitting across pages)
-            entry_table = Table(
-                [[entry_parts]], 
-                colWidths=[6 * inch]
-            )
-            entry_table.setStyle(TableStyle([
-                ('BACKGROUND', (0,0), (-1,-1), COLOR_BG_CARD),
-                ('BOX', (0,0), (-1,-1), 1, colors.HexColor("#FFB09C")),
-                ('LEFTPADDING', (0,0), (-1,-1), 20),
-                ('RIGHTPADDING', (0,0), (-1,-1), 20),
-                ('TOPPADDING', (0,0), (-1,-1), 20),
-                ('BOTTOMPADDING', (0,0), (-1,-1), 20),
-            ]))
-            # Do NOT use KeepTogether — long messages must be allowed to split across pages
-            body_elements.append(entry_table)
-            body_elements.append(Spacer(1, 20))
+            # Separator line
+            from reportlab.platypus import HRFlowable
+            body_elements.append(Spacer(1, 15))
+            body_elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#FFB09C"), spaceBefore=5, spaceAfter=5))
+            body_elements.append(Spacer(1, 15))
             
         # Build the document
         doc.build(body_elements, onFirstPage=add_footer, onLaterPages=add_footer)
