@@ -16,6 +16,15 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RL
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.units import inch
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+
+try:
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+    HAS_ARABIC_SUPPORT = True
+except ImportError:
+    HAS_ARABIC_SUPPORT = False
 
 load_dotenv()
 
@@ -71,6 +80,41 @@ def init_db():
     conn.close()
 
 init_db()
+
+def get_font_path():
+    font_name = "Amiri-Regular.ttf"
+    local_path = os.path.join(os.path.dirname(__file__), font_name)
+    if os.path.exists(local_path):
+        return local_path
+    
+    # Try to download if missing
+    print(f"Font {font_name} missing. Attempting to download...")
+    try:
+        import urllib.request
+        url = "https://github.com/google/fonts/raw/main/ofl/amiri/Amiri-Regular.ttf"
+        urllib.request.urlretrieve(url, local_path)
+        return local_path
+    except Exception as e:
+        print(f"Failed to download font: {e}")
+        return None
+
+FONT_PATH = get_font_path()
+if FONT_PATH:
+    pdfmetrics.registerFont(TTFont('Amiri', FONT_PATH))
+    DEFAULT_FONT = 'Amiri'
+else:
+    DEFAULT_FONT = 'Helvetica'
+
+def reshape_text(text):
+    if not text or not HAS_ARABIC_SUPPORT:
+        return text
+    try:
+        reshaped_text = arabic_reshaper.reshape(text)
+        bidi_text = get_display(reshaped_text)
+        return bidi_text
+    except Exception as e:
+        print(f"Error shaping text: {e}")
+        return text
 
 def authenticate_request(req):
     auth = req.authorization
@@ -289,7 +333,7 @@ def download_pdf():
         title_style = ParagraphStyle(
             name='TitleStyle',
             parent=styles['Heading1'],
-            fontName='Helvetica-Bold',
+            fontName=DEFAULT_FONT + '-Bold' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
             fontSize=24,
             textColor=COLOR_SALMON,
             alignment=1, # Center
@@ -298,7 +342,7 @@ def download_pdf():
         
         name_style = ParagraphStyle(
             name='NameStyle',
-            fontName='Helvetica-Bold',
+            fontName=DEFAULT_FONT + '-Bold' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
             fontSize=14,
             textColor=COLOR_TEXT_MAIN,
             spaceAfter=4
@@ -306,7 +350,7 @@ def download_pdf():
         
         date_style = ParagraphStyle(
             name='DateStyle',
-            fontName='Helvetica-Oblique',
+            fontName=DEFAULT_FONT + '-Oblique' if DEFAULT_FONT == 'Helvetica' else DEFAULT_FONT,
             fontSize=10,
             textColor=COLOR_TEXT_MUTED,
             spaceAfter=12
@@ -314,7 +358,7 @@ def download_pdf():
         
         msg_style = ParagraphStyle(
             name='MsgStyle',
-            fontName='Helvetica',
+            fontName=DEFAULT_FONT,
             fontSize=12,
             textColor=COLOR_TEXT_MAIN,
             leading=18,
@@ -344,8 +388,8 @@ def download_pdf():
             entry_parts = []
             
             # Formatted text parsing
-            safe_name = row['sender_name'].replace("<", "&lt;").replace(">", "&gt;") if row['sender_name'] else "Anonymous"
-            safe_msg = row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>") if row['message_text'] else ""
+            safe_name = reshape_text(row['sender_name'].replace("<", "&lt;").replace(">", "&gt;")) if row['sender_name'] else "Anonymous"
+            safe_msg = reshape_text(row['message_text'].replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")) if row['message_text'] else ""
             
             # Add elements directly instead of using a Table wrapper to allow splitting across pages
             body_elements.append(Paragraph(safe_name, name_style))
